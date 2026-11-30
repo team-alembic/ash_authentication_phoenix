@@ -171,9 +171,8 @@ defmodule AshAuthentication.Phoenix.Plug do
   alongside it.
 
   When no subject is signed in, the scope's actor is the actor already set on the
-  conn, if any, such as a guest actor an earlier plug set with
-  `Ash.PlugHelpers.set_actor/2`. Live sessions carry that actor into live views;
-  see "Actors of anonymous requests" in `AshAuthentication.Phoenix.LiveSession`.
+  conn by `Ash.PlugHelpers.set_actor/2`, if any. Live sessions carry that actor
+  into live views; see "The conn's actor" in `AshAuthentication.Phoenix.LiveSession`.
 
   The scope module is referenced only as data and instantiated at runtime with
   `Kernel.struct/2`, so this plug introduces no compile-time dependency on your

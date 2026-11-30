@@ -20,13 +20,13 @@ defmodule AshAuthentication.Phoenix.LiveSession do
   end
   ```
 
-  ## Actors of anonymous requests
+  ## The conn's actor
 
-  An actor set on the conn that is not a record of an authenticated resource,
-  such as a guest actor an application gives anonymous visitors, is carried into
-  the live session encrypted with the endpoint's secret, since the LiveView
-  session is embedded in the page and only signed. A signed-in subject is never
-  carried this way: the session holds its id, and it is loaded again on mount.
+  An actor set on the conn with `Ash.PlugHelpers.set_actor/2` that is not a
+  record of an authenticated resource is carried into the live session, encrypted
+  with the endpoint's secret, since the LiveView session is embedded in the page
+  and only signed. A signed-in subject is never carried this way: the session
+  holds its id, and it is loaded again on mount.
 
   In the live view, that actor is the actor signed-in subjects are loaded as and
   the actor of each `current_<subject_name>_scope` whose subject is absent, and
