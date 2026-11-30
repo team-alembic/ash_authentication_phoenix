@@ -113,6 +113,12 @@ defmodule Example.Accounts.User do
   end
 
   preparations do
+    prepare fn input, context ->
+              Helper.notify_test({:action, input.action.name, context.actor})
+              input
+            end,
+            on: [:action]
+
     prepare fn query, context ->
       Helper.notify_test({:read, query.action.name, context.actor})
 

@@ -109,6 +109,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
           "#{subject_name}-#{Strategy.name(strategy)}-#{strategy.sign_in_action_name}"
           |> slugify(),
         tenant: assigns[:current_tenant],
+        actor: context[:private][:actor],
         transform_errors: _transform_errors(),
         context: context
       )

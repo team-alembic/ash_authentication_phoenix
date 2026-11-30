@@ -116,6 +116,7 @@ defmodule AshAuthentication.Phoenix.SignInTest do
       })
       |> render_submit()
 
+      assert_received {:action, :request_magic_link, %Example.Accounts.Guest{}}
       assert_received {:read, _action, %Example.Accounts.Guest{}}
     end
   end
