@@ -32,6 +32,18 @@ defmodule AshAuthentication.Phoenix.RouterTest do
               ]}
   end
 
+  test "generate_session/2 adds only the tenant and context when the conn has no actor" do
+    conn =
+      Plug.Test.conn(:get, "/")
+      |> Plug.Conn.put_private(:phoenix_endpoint, AshAuthentication.Phoenix.Test.Endpoint)
+
+    assert AshAuthentication.Phoenix.Router.generate_session(conn, %{"otp_app" => nil}) == %{
+             "otp_app" => nil,
+             "tenant" => nil,
+             "context" => nil
+           }
+  end
+
   test "sign_in_route registers on_mount hooks and layout given as options" do
     route =
       AshAuthentication.Phoenix.Test.Router

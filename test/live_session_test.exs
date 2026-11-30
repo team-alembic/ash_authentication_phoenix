@@ -270,6 +270,37 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
       assert LiveSession.session_actor(build_socket(), session) == guest
     end
 
+    test "leaves the session as it was when the conn has no actor" do
+      conn =
+        conn(:get, "/")
+        |> Plug.Conn.put_private(:phoenix_endpoint, AshAuthentication.Phoenix.Test.Endpoint)
+
+      session = LiveSession.generate_session(conn, :ash_authentication_phoenix)
+
+      assert session == %{"tenant" => nil, "context" => nil}
+      assert LiveSession.session_actor(build_socket(), session) == nil
+    end
+
+    test "gives the sign-in forms the session's context as it was when there is no actor" do
+      assert LiveSession.form_context(build_socket(), %{"context" => %{shared: 1}}) == %{
+               shared: 1
+             }
+
+      assert LiveSession.form_context(build_socket(), %{}) == %{}
+    end
+
+    test "gives the sign-in forms the session's context with the actor under private.actor" do
+      session =
+        guest_conn(%Example.Accounts.Guest{})
+        |> LiveSession.generate_session(:ash_authentication_phoenix)
+        |> Map.put("context", %{private: %{ash_authentication?: true}, shared: 1})
+
+      assert LiveSession.form_context(build_socket(), session) == %{
+               private: %{ash_authentication?: true, actor: %Example.Accounts.Guest{}},
+               shared: 1
+             }
+    end
+
     test "is left out when it is a record of an authenticated resource" do
       user = register_user("conn-actor-subject@example.com")
 
