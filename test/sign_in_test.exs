@@ -85,38 +85,30 @@ defmodule AshAuthentication.Phoenix.SignInTest do
     end
   end
 
-  describe "with a guest actor set on the conn" do
-    test "the page carries the guest only in encrypted form", %{conn: conn} do
+  describe "the conn's actor" do
+    test "the page carries it only in encrypted form", %{conn: conn} do
       html = conn |> get("/sign-in-as-guest") |> html_response(200)
 
       assert html =~ "data-phx-session"
       refute readable?(html, "guest-actor-marker")
     end
 
-    test "password sign-in runs as the guest", %{conn: conn} do
-      conn = get(conn, "/sign-in-as-guest")
-      assert {:ok, lv, _html} = live(conn)
+    test "password sign-in runs as it", %{conn: conn} do
+      {:ok, lv, _html} = conn |> get("/sign-in-as-guest") |> live()
+      submit_sign_in(lv, "guest-sign-in@example.com")
 
-      lv
-      |> form("#user-password-sign-in-with-password", %{
-        "user" => %{"email" => "guest-sign-in@example.com", "password" => "so-secure!"}
-      })
-      |> render_submit()
-
-      assert_received {:read_as_guest, :sign_in_with_password}
+      assert_received {:read, :sign_in_with_password, %Example.Accounts.Guest{}}
     end
 
-    test "a magic link request runs as the guest", %{conn: conn} do
-      Example.Accounts.User
-      |> Ash.Changeset.for_create(:register_with_password, %{
-        email: "guest-magic-link@example.com",
-        password: "so-secure!",
-        password_confirmation: "so-secure!"
-      })
-      |> Ash.create!()
+    test "password sign-in runs with no actor when the conn has none", %{conn: conn} do
+      {:ok, lv, _html} = conn |> get("/sign-in") |> live()
+      submit_sign_in(lv, "no-actor-sign-in@example.com")
 
-      conn = get(conn, "/sign-in-as-guest")
-      assert {:ok, lv, _html} = live(conn)
+      assert_received {:read, :sign_in_with_password, nil}
+    end
+
+    test "a magic link request runs as it", %{conn: conn} do
+      {:ok, lv, _html} = conn |> get("/sign-in-as-guest") |> live()
 
       lv
       |> form("#user-magic-link-request-magic-link", %{
@@ -124,7 +116,7 @@ defmodule AshAuthentication.Phoenix.SignInTest do
       })
       |> render_submit()
 
-      assert_received {:read_as_guest, _action}
+      assert_received {:read, _action, %Example.Accounts.Guest{}}
     end
   end
 

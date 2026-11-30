@@ -114,9 +114,7 @@ defmodule Example.Accounts.User do
 
   preparations do
     prepare fn query, context ->
-      if is_struct(context.actor, Example.Accounts.Guest) do
-        Helper.notify_test({:read_as_guest, query.action.name})
-      end
+      Helper.notify_test({:read, query.action.name, context.actor})
 
       if query.action.name == :sign_in_with_password && query.context[:should_fail] do
         Ash.Query.add_error(
