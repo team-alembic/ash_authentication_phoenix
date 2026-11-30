@@ -19,8 +19,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
   appropriate UI for their providers using
   `AshAuthentication.Phoenix.Components.SignIn`.
 
-  When the live session carries an actor from the conn (see "The conn's actor" in
-  `AshAuthentication.Phoenix.LiveSession`), the forms run their actions as it.
+  The forms run their actions as the actor set on the conn, if any.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
