@@ -23,7 +23,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
   """
 
   use AshAuthentication.Phoenix.Web, :live_view
-  alias AshAuthentication.Phoenix.Components
+  alias AshAuthentication.Phoenix.{Components, LiveSession}
   alias Phoenix.LiveView.{Rendered, Socket}
 
   @doc false
@@ -42,7 +42,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
       |> assign(:register_path, session["register_path"])
       |> assign(:current_tenant, session["tenant"])
       |> assign(:resources, session["resources"])
-      |> assign(:context, session["context"] || %{})
+      |> assign(:context, LiveSession.form_context(socket, session))
       |> assign(:auth_routes_prefix, session["auth_routes_prefix"])
       |> assign(:gettext_fn, session["gettext_fn"])
 

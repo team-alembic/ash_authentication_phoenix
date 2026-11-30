@@ -85,6 +85,49 @@ defmodule AshAuthentication.Phoenix.SignInTest do
     end
   end
 
+  describe "with a guest actor set on the conn" do
+    test "the page carries the guest only in encrypted form", %{conn: conn} do
+      html = conn |> get("/sign-in-as-guest") |> html_response(200)
+
+      assert html =~ "data-phx-session"
+      refute readable?(html, "guest-actor-marker")
+    end
+
+    test "password sign-in runs as the guest", %{conn: conn} do
+      conn = get(conn, "/sign-in-as-guest")
+      assert {:ok, lv, _html} = live(conn)
+
+      lv
+      |> form("#user-password-sign-in-with-password", %{
+        "user" => %{"email" => "guest-sign-in@example.com", "password" => "so-secure!"}
+      })
+      |> render_submit()
+
+      assert_received {:read_as_guest, :sign_in_with_password}
+    end
+
+    test "a magic link request runs as the guest", %{conn: conn} do
+      Example.Accounts.User
+      |> Ash.Changeset.for_create(:register_with_password, %{
+        email: "guest-magic-link@example.com",
+        password: "so-secure!",
+        password_confirmation: "so-secure!"
+      })
+      |> Ash.create!()
+
+      conn = get(conn, "/sign-in-as-guest")
+      assert {:ok, lv, _html} = live(conn)
+
+      lv
+      |> form("#user-magic-link-request-magic-link", %{
+        "user" => %{"email" => "guest-magic-link@example.com"}
+      })
+      |> render_submit()
+
+      assert_received {:read_as_guest, _action}
+    end
+  end
+
   test "sign_in routes liveview honours external gettext_fn", %{conn: conn} do
     # Translator stub at AshAuthentication.Phoenix.Test.Gettext.translate_auth
     conn = get(conn, "/anmeldung")
@@ -276,5 +319,17 @@ defmodule AshAuthentication.Phoenix.SignInTest do
     after
       0 -> Enum.reverse(acc)
     end
+  end
+
+  defp readable?(text, marker) do
+    text =~ marker or
+      ~r/[A-Za-z0-9_-]{16,}/
+      |> Regex.scan(text)
+      |> Enum.any?(fn [run] ->
+        case Base.url_decode64(run, padding: false) do
+          {:ok, bytes} -> readable?(bytes, marker)
+          :error -> false
+        end
+      end)
   end
 end

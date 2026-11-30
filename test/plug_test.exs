@@ -117,6 +117,32 @@ defmodule AshAuthentication.Phoenix.PlugTest do
       assert Ash.PlugHelpers.get_actor(conn) == nil
     end
 
+    test "falls back to the conn's actor when no subject is present" do
+      guest = %Example.Accounts.Guest{}
+
+      conn =
+        conn(:get, "/")
+        |> Plug.Conn.assign(:current_user, nil)
+        |> Ash.PlugHelpers.set_actor(guest)
+        |> AuthPlug.set_scope(scope: Example.Accounts.Scope, default_scope?: true)
+
+      assert conn.assigns.current_scope.actor == guest
+      assert Ash.PlugHelpers.get_actor(conn) == guest
+    end
+
+    test "prefers the signed-in subject over the conn's actor" do
+      user = register_user("set-scope-over-guest@example.com")
+
+      conn =
+        conn(:get, "/")
+        |> Plug.Conn.assign(:current_user, user)
+        |> Ash.PlugHelpers.set_actor(%Example.Accounts.Guest{})
+        |> AuthPlug.set_scope(Example.Accounts.Scope)
+
+      assert conn.assigns.current_user_scope.actor.id == user.id
+      assert Ash.PlugHelpers.get_actor(conn).id == user.id
+    end
+
     test "assigns the current_scope alias when default_scope? is true" do
       user = register_user("set-scope-default@example.com")
 

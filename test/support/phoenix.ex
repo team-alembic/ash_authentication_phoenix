@@ -91,6 +91,11 @@ defmodule AshAuthentication.Phoenix.Test.WebAuthnComponentsLive do
   end
 end
 
+defmodule Example.Accounts.Guest do
+  @moduledoc false
+  defstruct marker: "guest-actor-marker"
+end
+
 defmodule AshAuthentication.Phoenix.Test.OnMountHook do
   @moduledoc false
   @doc false
@@ -113,6 +118,10 @@ defmodule AshAuthentication.Phoenix.Test.Router do
 
     plug :load_from_session
     plug :put_test_context
+  end
+
+  pipeline :as_guest do
+    plug :put_guest_actor
   end
 
   scope "/", AshAuthentication.Phoenix.Test do
@@ -241,6 +250,15 @@ defmodule AshAuthentication.Phoenix.Test.Router do
       live("/", HomeLive, :index)
     end
   end
+
+  scope "/", AshAuthentication.Phoenix.Test do
+    pipe_through [:browser, :as_guest]
+
+    sign_in_route path: "/sign-in-as-guest", auth_routes_prefix: "/auth", as: :guest
+  end
+
+  @doc false
+  def put_guest_actor(conn, _), do: Ash.PlugHelpers.set_actor(conn, %Example.Accounts.Guest{})
 
   @doc false
   def put_test_context(conn, _) do

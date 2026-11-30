@@ -110,3 +110,26 @@ end
 When no subject is signed in, the scope is still built with `actor: nil`. Passing
 it to an action clears the actor, exactly as `actor: nil` would — so anonymous
 requests get a valid (unauthenticated) scope rather than a missing assign.
+
+### Guest actors
+
+To give anonymous visitors an actor of their own, set it on the conn before
+`set_scope`, which makes it the scope's actor when no subject is signed in:
+
+```elixir
+pipeline :browser do
+  plug :put_guest_actor
+  plug :load_from_session
+  plug :set_scope, scope: MyApp.Accounts.Scope, default_scope?: true
+end
+
+def put_guest_actor(conn, _opts) do
+  Ash.PlugHelpers.set_actor(conn, MyApp.Accounts.Guest.new(conn.remote_ip))
+end
+```
+
+`ash_authentication_live_session` and the authentication routes carry it into
+their live views, where it is the actor of the scopes of absent subjects, and the
+sign-in page's forms run their actions as it. It travels in the LiveView session
+encrypted with your endpoint's secret, so the page cannot read it. A signed-in
+subject is never carried this way: it is loaded again from its id on mount.

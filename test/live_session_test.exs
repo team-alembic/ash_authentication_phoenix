@@ -6,6 +6,7 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
   @moduledoc false
 
   use ExUnit.Case, async: false
+  import Plug.Test, only: [conn: 2, init_test_session: 2]
   alias Ash.Scope.ToOpts
   alias AshAuthentication.{Jwt, Phoenix.LiveSession, TokenResource.Actions}
 
@@ -250,6 +251,76 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
     end
   end
 
+  describe "an actor set on the conn" do
+    test "is carried into the session encrypted, and read back on mount" do
+      guest = %Example.Accounts.Guest{}
+      session = LiveSession.generate_session(guest_conn(guest), :ash_authentication_phoenix)
+
+      readable? =
+        session["actor"]
+        |> String.split(".")
+        |> Enum.any?(fn part ->
+          case Base.url_decode64(part, padding: false) do
+            {:ok, bytes} -> bytes =~ guest.marker
+            :error -> false
+          end
+        end)
+
+      refute readable?
+      assert LiveSession.session_actor(build_socket(), session) == guest
+    end
+
+    test "is left out when it is a record of an authenticated resource" do
+      user = register_user("conn-actor-subject@example.com")
+
+      conn =
+        conn(:get, "/")
+        |> Plug.Conn.put_private(:phoenix_endpoint, AshAuthentication.Phoenix.Test.Endpoint)
+        |> init_test_session(%{"user" => "jti:" <> AshAuthentication.user_to_subject(user)})
+        |> Plug.Conn.assign(:current_user, user)
+        |> Ash.PlugHelpers.set_actor(user)
+
+      session = LiveSession.generate_session(conn, :ash_authentication_phoenix)
+
+      refute Map.has_key?(session, "actor")
+      assert session["user"]
+    end
+
+    test "is the actor of scopes whose subject is absent" do
+      guest = %Example.Accounts.Guest{}
+
+      session =
+        guest_conn(guest)
+        |> LiveSession.generate_session(
+          :ash_authentication_phoenix,
+          [],
+          Example.Accounts.Scope,
+          :user
+        )
+
+      {:cont, result_socket} = LiveSession.on_mount(:default, %{}, session, build_socket())
+
+      assert result_socket.assigns.current_user == nil
+      assert result_socket.assigns.current_user_scope.actor == guest
+      assert result_socket.assigns.current_scope.actor == guest
+    end
+
+    test "is the actor signed-in subjects are loaded as" do
+      user = register_user("conn-actor-loader@example.com")
+
+      session =
+        %Example.Accounts.Guest{}
+        |> guest_conn()
+        |> LiveSession.generate_session(:ash_authentication_phoenix)
+        |> Map.put("user", "fake-jti:#{AshAuthentication.user_to_subject(user)}")
+
+      {:cont, result_socket} = LiveSession.on_mount(:default, %{}, session, build_socket())
+
+      assert result_socket.assigns.current_user.id == user.id
+      assert_received {:read_as_guest, _action}
+    end
+  end
+
   describe "on_mount with a revoked `:jti` session" do
     test "does not load the user once the session's jti is revoked" do
       user = register_and_sign_in_user("revoked-jti-user@example.com")
@@ -364,6 +435,22 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
   defp session_identifier_for(user) do
     {:ok, %{"sub" => subject, "jti" => jti}} = Jwt.peek(user.__metadata__.token)
     {jti, jti <> ":" <> subject}
+  end
+
+  defp guest_conn(guest) do
+    conn(:get, "/")
+    |> Plug.Conn.put_private(:phoenix_endpoint, AshAuthentication.Phoenix.Test.Endpoint)
+    |> Ash.PlugHelpers.set_actor(guest)
+  end
+
+  defp register_user(email) do
+    Example.Accounts.User
+    |> Ash.Changeset.for_create(:register_with_password, %{
+      email: email,
+      password: "secure-password",
+      password_confirmation: "secure-password"
+    })
+    |> Ash.create!()
   end
 
   defp build_socket do

@@ -19,6 +19,18 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     end
   end
   ```
+
+  ## Actors of anonymous requests
+
+  An actor set on the conn that is not a record of an authenticated resource,
+  such as a guest actor an application gives anonymous visitors, is carried into
+  the live session encrypted with the endpoint's secret, since the LiveView
+  session is embedded in the page and only signed. A signed-in subject is never
+  carried this way: the session holds its id, and it is loaded again on mount.
+
+  In the live view, that actor is the actor signed-in subjects are loaded as and
+  the actor of each `current_<subject_name>_scope` whose subject is absent, and
+  the sign-in page's forms run their actions as it.
   """
 
   import Phoenix.Component, only: [assign: 3, assign_new: 3]
@@ -208,7 +220,8 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     context = session["context"] || %{}
     scope_module = session["scope"]
     default_scope_subject = session["default_scope"]
-    opts = [tenant: tenant, context: context]
+    anonymous_actor = session_actor(socket, session)
+    opts = [tenant: tenant, context: context, actor: anonymous_actor]
 
     resources =
       resources || AshAuthentication.authenticated_resources(otp_app_from_socket(socket))
@@ -248,27 +261,42 @@ defmodule AshAuthentication.Phoenix.LiveSession do
             {:cont, assign_new(socket, current_subject_name, fn -> nil end)}
         end
     end)
-    |> maybe_assign_scopes(resources, scope_module, tenant, default_scope_subject)
+    |> maybe_assign_scopes(
+      resources,
+      scope_module,
+      tenant,
+      default_scope_subject,
+      anonymous_actor
+    )
     |> then(&{:cont, &1})
   end
 
-  defp maybe_assign_scopes(socket, _resources, nil, _tenant, _default_scope_subject), do: socket
+  defp maybe_assign_scopes(socket, _resources, nil, _tenant, _default_scope_subject, _actor),
+    do: socket
 
-  defp maybe_assign_scopes(socket, resources, scope_module, tenant, default_scope_subject) do
+  defp maybe_assign_scopes(socket, resources, scope_module, tenant, default_scope_subject, actor) do
     Enum.reduce(
       resources,
       socket,
-      &assign_scope(&2, &1, scope_module, tenant, default_scope_subject)
+      &assign_scope(&2, &1, scope_module, tenant, default_scope_subject, actor)
     )
   end
 
   # sobelow_skip ["DOS.StringToAtom"]
-  defp assign_scope(socket, resource, scope_module, tenant, default_scope_subject) do
+  defp assign_scope(
+         socket,
+         resource,
+         scope_module,
+         tenant,
+         default_scope_subject,
+         anonymous_actor
+       ) do
     subject_name = to_string(Info.authentication_subject_name!(resource))
     current_subject_name = String.to_atom("current_#{subject_name}")
     scope_name = String.to_atom("current_#{subject_name}_scope")
 
-    scope = struct(scope_module, %{actor: socket.assigns[current_subject_name], tenant: tenant})
+    actor = socket.assigns[current_subject_name] || anonymous_actor
+    scope = struct(scope_module, %{actor: actor, tenant: tenant})
     socket = assign_new(socket, scope_name, fn -> scope end)
 
     if default_scope_subject == subject_name do
@@ -315,6 +343,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
       end)
       |> Map.put("tenant", Ash.PlugHelpers.get_tenant(conn))
       |> Map.put("context", Ash.PlugHelpers.get_context(conn))
+      |> put_session_actor(conn)
       |> then(&if scope_module, do: Map.put(&1, "scope", scope_module), else: &1)
       |> then(
         &if default_scope_subject,
@@ -328,6 +357,45 @@ defmodule AshAuthentication.Phoenix.LiveSession do
       put_subject_session(session, conn, subject_name, resource)
     end)
   end
+
+  @actor_salt "ash_authentication_phoenix live session actor"
+
+  @doc false
+  @spec put_session_actor(map, Plug.Conn.t()) :: map
+  def put_session_actor(session, conn) do
+    actor = Ash.PlugHelpers.get_actor(conn)
+
+    if is_nil(actor) or authenticated_record?(actor) do
+      session
+    else
+      Map.put(session, "actor", Phoenix.Token.encrypt(conn, @actor_salt, actor))
+    end
+  end
+
+  @doc false
+  @spec session_actor(Socket.t(), map) :: term
+  def session_actor(socket, %{"actor" => token}) do
+    {:ok, actor} = Phoenix.Token.decrypt(socket, @actor_salt, token, max_age: :infinity)
+    actor
+  end
+
+  def session_actor(_socket, _session), do: nil
+
+  @doc false
+  @spec form_context(Socket.t(), map) :: map
+  def form_context(socket, session) do
+    context = session["context"] || %{}
+
+    case session_actor(socket, session) do
+      nil -> context
+      actor -> Map.update(context, :private, %{actor: actor}, &Map.put(&1, :actor, actor))
+    end
+  end
+
+  defp authenticated_record?(%module{}),
+    do: Ash.Resource.Info.resource?(module) and AshAuthentication in Spark.extensions(module)
+
+  defp authenticated_record?(_actor), do: false
 
   defp put_subject_session(session, conn, subject_name, resource) do
     case Map.fetch(conn.assigns, String.to_existing_atom("current_#{subject_name}")) do
