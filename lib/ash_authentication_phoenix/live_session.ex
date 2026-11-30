@@ -212,7 +212,12 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     context = session["context"] || %{}
     scope_module = session["scope"]
     default_scope_subject = session["default_scope"]
-    opts = [tenant: tenant, context: context, actor: session_actor(socket, session)]
+
+    opts = [
+      tenant: tenant,
+      context: context,
+      actor: session_actor(socket, session, "subject_actor")
+    ]
 
     resources =
       resources || AshAuthentication.authenticated_resources(otp_app_from_socket(socket))
@@ -252,7 +257,10 @@ defmodule AshAuthentication.Phoenix.LiveSession do
             {:cont, assign_new(socket, current_subject_name, fn -> nil end)}
         end
     end)
-    |> maybe_assign_scopes(resources, scope_module, default_scope_subject, opts)
+    |> maybe_assign_scopes(resources, scope_module, default_scope_subject,
+      tenant: tenant,
+      actor: session_actor(socket, session, "actor")
+    )
     |> then(&{:cont, &1})
   end
 
@@ -289,7 +297,8 @@ defmodule AshAuthentication.Phoenix.LiveSession do
 
   Given a list of `resources`, only the records of those resources are added.
 
-  The conn's actor is added encrypted, as the session is embedded in the page.
+  The conn's actor and `load_from_session`'s `:actor` are added encrypted, as the
+  session is embedded in the page.
   """
   @spec generate_session(
           Plug.Conn.t(),
@@ -343,25 +352,26 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     session
     |> Map.put("tenant", Ash.PlugHelpers.get_tenant(conn))
     |> Map.put("context", Ash.PlugHelpers.get_context(conn))
-    |> put_actor(conn, Ash.PlugHelpers.get_actor(conn))
+    |> put_actor(conn, "actor", Ash.PlugHelpers.get_actor(conn))
+    |> put_actor(conn, "subject_actor", conn.private[:ash_authentication_phoenix_subject_actor])
   end
 
-  defp put_actor(session, conn, actor) do
+  defp put_actor(session, conn, key, actor) do
     if is_nil(actor) or authenticated_record?(actor) do
       session
     else
-      Map.put(session, "actor", Phoenix.Token.encrypt(conn, @actor_salt, actor))
+      Map.put(session, key, Phoenix.Token.encrypt(conn, @actor_salt, actor))
     end
   end
 
   @doc false
-  @spec session_actor(Socket.t(), map) :: term
-  def session_actor(socket, %{"actor" => token}) do
-    {:ok, actor} = Phoenix.Token.decrypt(socket, @actor_salt, token, max_age: :infinity)
+  @spec session_actor(Socket.t(), map, String.t()) :: term
+  def session_actor(socket, session, key) when is_map_key(session, key) do
+    {:ok, actor} = Phoenix.Token.decrypt(socket, @actor_salt, session[key], max_age: :infinity)
     actor
   end
 
-  def session_actor(_socket, _session), do: nil
+  def session_actor(_socket, _session, _key), do: nil
 
   defp authenticated_record?(%module{}),
     do: Ash.Resource.Info.resource?(module) and AshAuthentication in Spark.extensions(module)

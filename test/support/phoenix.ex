@@ -96,6 +96,11 @@ defmodule Example.Accounts.Guest do
   defstruct marker: "guest-actor-marker"
 end
 
+defmodule Example.Accounts.SessionLoader do
+  @moduledoc false
+  defstruct []
+end
+
 defmodule AshAuthentication.Phoenix.Test.OnMountHook do
   @moduledoc false
   @doc false

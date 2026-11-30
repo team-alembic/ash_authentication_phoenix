@@ -82,7 +82,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
   end
 
   defp form_context(socket, session) do
-    case LiveSession.session_actor(socket, session) do
+    case LiveSession.session_actor(socket, session, "actor") do
       nil -> session["context"] || %{}
       actor -> Ash.Helpers.deep_merge_maps(session["context"], %{private: %{actor: actor}})
     end

@@ -45,7 +45,9 @@ defmodule AshAuthentication.Phoenix.Plug do
     {maybe_otp_app, opts} = Keyword.pop(opts, :otp_app)
     otp_app = maybe_otp_app || conn.private.phoenix_endpoint.config(:otp_app)
 
-    Helpers.retrieve_from_session(conn, otp_app, opts)
+    conn
+    |> Conn.put_private(:ash_authentication_phoenix_subject_actor, opts[:actor])
+    |> Helpers.retrieve_from_session(otp_app, opts)
   end
 
   @doc """
