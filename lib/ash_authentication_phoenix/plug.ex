@@ -35,6 +35,8 @@ defmodule AshAuthentication.Phoenix.Plug do
   A wrapper around `AshAuthentication.Plug.Helpers.retrieve_from_session/2`
   with the `otp_app` as extracted from the endpoint.
 
+  Any `:actor` in `opts` loads the users, here and in live views.
+
   Pass `:resources`, a list of authenticated resources, to load and assign
   only those:
 
@@ -173,7 +175,8 @@ defmodule AshAuthentication.Phoenix.Plug do
   alongside it.
 
   When no subject is signed in, the scope's actor is the actor already set on the
-  conn, if any.
+  conn, if any. Live views keep that actor even when a subject replaces it here,
+  for when the subject no longer loads (its session revoked, say).
 
   The scope module is referenced only as data and instantiated at runtime with
   `Kernel.struct/2`, so this plug introduces no compile-time dependency on your
@@ -214,14 +217,15 @@ defmodule AshAuthentication.Phoenix.Plug do
     scope_module = Keyword.fetch!(opts, :scope)
     subject_name = Keyword.get(opts, :subject, :user)
 
-    actor =
-      conn.assigns[String.to_existing_atom("current_#{subject_name}")] ||
-        Ash.PlugHelpers.get_actor(conn)
+    conn_actor = Ash.PlugHelpers.get_actor(conn)
+    anonymous_actor = conn.private[:ash_authentication_phoenix_anonymous_actor] || conn_actor
+    actor = conn.assigns[String.to_existing_atom("current_#{subject_name}")] || conn_actor
 
     tenant = Ash.PlugHelpers.get_tenant(conn)
     scope = struct(scope_module, %{actor: actor, tenant: tenant})
 
     conn
+    |> Conn.put_private(:ash_authentication_phoenix_anonymous_actor, anonymous_actor)
     |> Conn.assign(String.to_atom("current_#{subject_name}_scope"), scope)
     |> maybe_assign_default_scope(Keyword.get(opts, :default_scope?, false), scope)
     |> Ash.PlugHelpers.set_actor(actor)

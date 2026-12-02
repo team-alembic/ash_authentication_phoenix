@@ -7,9 +7,10 @@ defmodule AshAuthentication.Phoenix.LiveSession do
   Ensures that any loaded users which are present in a conn's assigns are also
   present in a live view socket's assigns.
 
-  The actor set on the conn comes along too, unless it is one of those users:
-  live views load users as it, and it is the scope's actor while nobody is signed
-  in.
+  The actor set on the conn and the `:actor` given to `load_from_session` come
+  along too, unless they are one of those users: users are loaded as the latter,
+  and the former, as it was before `set_scope`, is the scope's actor whenever no
+  user is loaded.
 
   Typical usage is via the `ash_authentication_live_session/2` macro, but can also
   manually called like so:
@@ -349,10 +350,13 @@ defmodule AshAuthentication.Phoenix.LiveSession do
   @doc false
   @spec put_ash_state(map, Plug.Conn.t()) :: map
   def put_ash_state(session, conn) do
+    anonymous_actor =
+      conn.private[:ash_authentication_phoenix_anonymous_actor] || Ash.PlugHelpers.get_actor(conn)
+
     session
     |> Map.put("tenant", Ash.PlugHelpers.get_tenant(conn))
     |> Map.put("context", Ash.PlugHelpers.get_context(conn))
-    |> put_actor(conn, "actor", Ash.PlugHelpers.get_actor(conn))
+    |> put_actor(conn, "actor", anonymous_actor)
     |> put_actor(conn, "subject_actor", conn.private[:ash_authentication_phoenix_subject_actor])
   end
 
