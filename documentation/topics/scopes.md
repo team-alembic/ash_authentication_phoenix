@@ -107,8 +107,5 @@ end
 
 ## Anonymous requests
 
-When no subject is signed in, the scope is still built. Its actor is the one
-already set on the conn by `Ash.PlugHelpers.set_actor/2`, if any, and `nil`
-otherwise; passing a scope with no actor to an action clears the actor, exactly
-as `actor: nil` would — so anonymous requests get a valid (unauthenticated)
-scope rather than a missing assign.
+When no subject is signed in, the scope is still built, so anonymous requests get
+a valid (unauthenticated) scope rather than a missing assign.
