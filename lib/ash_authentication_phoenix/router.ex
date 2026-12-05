@@ -84,6 +84,12 @@ defmodule AshAuthentication.Phoenix.Router do
 
   The component will receive the form as the `form` assign and will be rendered
   in the appropriate position within the authentication form.
+
+  ## Loading subjects as an actor
+
+  Every macro here that mounts a live view takes an `actor` option: the actor its
+  live session loads signed-in subjects as, like the `:actor` option of
+  `AshAuthentication.Phoenix.LiveSession.ash_authentication_live_session/2`.
   """
 
   @typedoc "Options that can be passed to `auth_routes_for`."
@@ -285,6 +291,7 @@ defmodule AshAuthentication.Phoenix.Router do
   * `gettext_backend` as a `{module :: module, domain :: String.t()}` tuple pointing to a Gettext backend module
     and specifying the Gettext domain. This is basically a convenience wrapper around `gettext_fn`.
   * `on_mount_prepend` - Same as `on_mount`, but for hooks that need to be run before AshAuthenticationPhoenix's hooks.
+  * `actor` - the actor to load signed-in subjects as. See "Loading subjects as an actor" above.
 
   All other options are passed to the generated `scope`.
   """
@@ -298,6 +305,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_fn, {module, atom}}
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -317,6 +325,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
 
     {overrides, opts} =
       Keyword.pop(opts, :overrides, [AshAuthentication.Phoenix.Overrides.Default])
@@ -336,7 +345,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -450,6 +459,7 @@ defmodule AshAuthentication.Phoenix.Router do
     * `layout` - the layout to use for the LiveView.
     * `on_mount` - additional `on_mount` hooks for the live session.
     * `on_mount_prepend` - hooks to run before the default hooks.
+    * `actor` - the actor to load signed-in subjects as.
     * `gettext_fn` - a `{module, function}` tuple for text translation.
     * `gettext_backend` - a `{module, domain}` tuple for Gettext.
 
@@ -463,6 +473,7 @@ defmodule AshAuthentication.Phoenix.Router do
           | {:layout, {module, atom} | false}
           | {:on_mount, [module]}
           | {:on_mount_prepend, [module]}
+          | {:actor, term}
           | {:gettext_fn, {module, atom}}
           | {:gettext_backend, {module, String.t()}}
           | {atom, any}
@@ -475,6 +486,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
 
@@ -498,7 +510,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -578,6 +590,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -590,6 +603,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -620,7 +634,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -705,6 +719,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -717,6 +732,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -746,7 +762,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -840,6 +856,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -852,6 +869,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -881,7 +899,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -961,6 +979,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -976,6 +995,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -1003,7 +1023,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -1076,6 +1096,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -1091,6 +1112,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -1118,7 +1140,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -1206,6 +1228,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -1235,7 +1258,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -1317,6 +1340,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -1346,7 +1370,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -1452,6 +1476,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -1464,6 +1489,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -1493,7 +1519,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -1576,6 +1602,7 @@ defmodule AshAuthentication.Phoenix.Router do
             | {:gettext_backend, {module, String.t()}}
             | {:on_mount, [module]}
             | {:on_mount_prepend, [module]}
+            | {:actor, term}
             | {atom, any}
           ]
         ) :: Macro.t()
@@ -1588,6 +1615,7 @@ defmodule AshAuthentication.Phoenix.Router do
     {layout, opts} = Keyword.pop(opts, :layout)
     {on_mount, opts} = Keyword.pop(opts, :on_mount)
     {on_mount_prepend, opts} = Keyword.pop(opts, :on_mount_prepend)
+    {actor, opts} = Keyword.pop(opts, :actor)
     {auth_routes_prefix, opts} = Keyword.pop(opts, :auth_routes_prefix)
     {gettext_fn, opts} = Keyword.pop(opts, :gettext_fn)
     {gettext_backend, opts} = Keyword.pop(opts, :gettext_backend)
@@ -1617,7 +1645,7 @@ defmodule AshAuthentication.Phoenix.Router do
           (List.wrap(unquote(on_mount_prepend)) ++
              [
                AshAuthentication.Phoenix.Router.OnLiveViewMount,
-               AshAuthentication.Phoenix.LiveSession | unquote(on_mount || [])
+               unquote(live_session_hook(actor)) | unquote(on_mount || [])
              ])
           |> Enum.uniq_by(fn
             {mod, _} -> mod
@@ -1683,6 +1711,11 @@ defmodule AshAuthentication.Phoenix.Router do
     do: Macro.expand(alias, %{env | function: {:mount, 3}})
 
   defp expand_alias(other, _env), do: other
+
+  defp live_session_hook(nil), do: AshAuthentication.Phoenix.LiveSession
+
+  defp live_session_hook(actor),
+    do: quote(do: {AshAuthentication.Phoenix.LiveSession, {:default, actor: unquote(actor)}})
 
   # When using a `gettext_backend`, we generate a function in the caller's router module, involving the
   # path as unique id for the function name

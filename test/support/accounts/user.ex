@@ -113,7 +113,9 @@ defmodule Example.Accounts.User do
   end
 
   preparations do
-    prepare fn query, _ ->
+    prepare fn query, context ->
+      Helper.notify_test({:read, query.action.name, context.actor})
+
       if query.action.name == :sign_in_with_password && query.context[:should_fail] do
         Ash.Query.add_error(
           query,

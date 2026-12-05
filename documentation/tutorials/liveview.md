@@ -172,6 +172,25 @@ end
 A resource that is not listed is never loaded, assigned or revoked, and a token
 whose subject names it does not verify.
 
+## Loading subjects as an actor
+
+When your policies need an actor to read users or their tokens, give the same
+actor to `load_from_session` and to the live session:
+
+```elixir
+pipeline :browser do
+  # ...
+  plug :load_from_session, actor: %MyApp.SessionLoader{}
+end
+
+ash_authentication_live_session :authentication_required,
+  actor: %MyApp.SessionLoader{} do
+  live "/protected_route", ProjectLive.Index, :index
+end
+```
+
+The route macros, such as `sign_in_route/1`, take the same `actor` option.
+
 ## Automatic Session Disconnection on Sign Out
 
 When configured, AshAuthentication.Phoenix can automatically disconnect all LiveView
