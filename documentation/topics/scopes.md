@@ -107,6 +107,27 @@ end
 
 ## Anonymous requests
 
-When no subject is signed in, the scope is still built with `actor: nil`. Passing
-it to an action clears the actor, exactly as `actor: nil` would — so anonymous
-requests get a valid (unauthenticated) scope rather than a missing assign.
+When no subject is signed in, the scope is still built with `actor: nil`, unless
+a guest actor is set (see below). Passing it to an action clears the actor, exactly
+as `actor: nil` would — so anonymous requests get a valid (unauthenticated) scope
+rather than a missing assign.
+
+## Guest actors
+
+To give visitors who are not signed in an actor of their own, set a guest actor
+with `set_guest_actor/2` before `set_scope`:
+
+```elixir
+pipeline :browser do
+  plug :load_from_session
+  plug :set_guest_actor, %MyApp.Guest{}
+  plug :set_scope, scope: MyApp.Accounts.Scope, default_scope?: true
+end
+```
+
+To build the guest per request, call `set_guest_actor/2` from a plug of your own.
+
+A scope whose subject is not signed in then has the guest as its actor, in
+controllers and in live views, including a live view whose session was revoked or
+expired after the page was rendered. Live views also get the guest as the
+`guest_actor` assign, and the sign-in page's forms run their actions as it.

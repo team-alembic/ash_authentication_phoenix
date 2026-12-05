@@ -211,6 +211,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
         socket
       end
 
+    socket = assign_guest_actor(socket, session)
     context = session["context"] || %{}
     scope_module = session["scope"]
     default_scope_subject = session["default_scope"]
@@ -275,7 +276,8 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     current_subject_name = String.to_atom("current_#{subject_name}")
     scope_name = String.to_atom("current_#{subject_name}_scope")
 
-    scope = struct(scope_module, %{actor: socket.assigns[current_subject_name], tenant: tenant})
+    actor = socket.assigns[current_subject_name] || socket.assigns[:guest_actor]
+    scope = struct(scope_module, %{actor: actor, tenant: tenant})
     socket = assign_new(socket, scope_name, fn -> scope end)
 
     if default_scope_subject == subject_name do
@@ -322,6 +324,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
       end)
       |> Map.put("tenant", Ash.PlugHelpers.get_tenant(conn))
       |> Map.put("context", Ash.PlugHelpers.get_context(conn))
+      |> put_guest_actor(conn)
       |> then(&if scope_module, do: Map.put(&1, "scope", scope_module), else: &1)
       |> then(
         &if default_scope_subject,
@@ -335,6 +338,28 @@ defmodule AshAuthentication.Phoenix.LiveSession do
       put_subject_session(session, conn, subject_name, resource)
     end)
   end
+
+  @guest_actor_salt "ash_authentication_phoenix guest actor"
+
+  @doc false
+  @spec put_guest_actor(map, Plug.Conn.t()) :: map
+  def put_guest_actor(session, %{assigns: %{guest_actor: guest_actor}} = conn)
+      when not is_nil(guest_actor) do
+    Map.put(session, "guest_actor", Phoenix.Token.encrypt(conn, @guest_actor_salt, guest_actor))
+  end
+
+  def put_guest_actor(session, _conn), do: session
+
+  defp assign_guest_actor(socket, %{"guest_actor" => encrypted}) do
+    assign_new(socket, :guest_actor, fn ->
+      {:ok, guest_actor} =
+        Phoenix.Token.decrypt(socket, @guest_actor_salt, encrypted, max_age: :infinity)
+
+      guest_actor
+    end)
+  end
+
+  defp assign_guest_actor(socket, _session), do: socket
 
   defp put_subject_session(session, conn, subject_name, resource) do
     case Map.fetch(conn.assigns, String.to_existing_atom("current_#{subject_name}")) do

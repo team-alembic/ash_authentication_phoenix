@@ -85,6 +85,71 @@ defmodule AshAuthentication.Phoenix.SignInTest do
     end
   end
 
+  describe "a guest actor" do
+    test "the page carries it only in encrypted form", %{conn: conn} do
+      html = conn |> get("/sign-in-as-guest") |> html_response(200)
+
+      assert html =~ "data-phx-session"
+      refute readable?(html, "guest-actor-marker")
+    end
+
+    test "password sign-in runs as it", %{conn: conn} do
+      register_user("guest-sign-in@example.com")
+      {:ok, lv, _html} = conn |> get("/sign-in-as-guest") |> live()
+      submit_sign_in(lv, "guest-sign-in@example.com")
+
+      assert_received {:read, :sign_in_with_password, %Example.Accounts.Guest{}}
+    end
+
+    test "password sign-in runs as it for a visitor who is already signed in", %{conn: conn} do
+      register_user("signed-in-guest@example.com")
+
+      user =
+        Example.Accounts.User
+        |> Ash.Query.for_read(:sign_in_with_password, %{
+          email: "signed-in-guest@example.com",
+          password: "so-secure!"
+        })
+        |> Ash.read_one!()
+
+      {:ok, %{"jti" => jti}} = AshAuthentication.Jwt.peek(user.__metadata__.token)
+
+      {:ok, lv, _html} =
+        conn
+        |> init_test_session(%{"user" => "#{jti}:#{AshAuthentication.user_to_subject(user)}"})
+        |> get("/sign-in-as-guest")
+        |> live()
+
+      assert :sys.get_state(lv.pid).socket.assigns.current_user.id == user.id
+
+      submit_sign_in(lv, "signed-in-guest@example.com")
+
+      assert_received {:read, :sign_in_with_password, %Example.Accounts.Guest{}}
+      refute_received {:read, :sign_in_with_password, %Example.Accounts.User{}}
+    end
+
+    test "password sign-in runs with no actor without one", %{conn: conn} do
+      register_user("no-guest-sign-in@example.com")
+      {:ok, lv, _html} = conn |> get("/sign-in-with-conn-actor") |> live()
+      submit_sign_in(lv, "no-guest-sign-in@example.com")
+
+      assert_received {:read, :sign_in_with_password, nil}
+    end
+
+    test "a magic link request runs as it", %{conn: conn} do
+      {:ok, lv, _html} = conn |> get("/sign-in-as-guest") |> live()
+
+      lv
+      |> form("#user-magic-link-request-magic-link", %{
+        "user" => %{"email" => "guest-magic-link@example.com"}
+      })
+      |> render_submit()
+
+      assert_received {:action, :request_magic_link, %Example.Accounts.Guest{}}
+      assert_received {:read, _action, %Example.Accounts.Guest{}}
+    end
+  end
+
   test "sign_in routes liveview honours external gettext_fn", %{conn: conn} do
     # Translator stub at AshAuthentication.Phoenix.Test.Gettext.translate_auth
     conn = get(conn, "/anmeldung")
@@ -217,6 +282,18 @@ defmodule AshAuthentication.Phoenix.SignInTest do
       auth_routes_prefix: "/auth",
       sign_in_token_params: sign_in_token_params
     })
+  end
+
+  defp readable?(text, marker) do
+    text =~ marker or
+      ~r/[A-Za-z0-9_-]{16,}/
+      |> Regex.scan(text)
+      |> Enum.any?(fn [run] ->
+        case Base.url_decode64(run, padding: false) do
+          {:ok, bytes} -> readable?(bytes, marker)
+          :error -> false
+        end
+      end)
   end
 
   defp register_user(email) do

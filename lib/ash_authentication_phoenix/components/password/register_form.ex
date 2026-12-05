@@ -104,6 +104,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
         as: subject_name |> to_string(),
         transform_errors: _transform_errors(),
         tenant: socket.assigns[:current_tenant],
+        actor: context[:private][:actor],
         context: context,
         id:
           "#{subject_name}-#{Strategy.name(strategy)}-#{strategy.register_action_name}"

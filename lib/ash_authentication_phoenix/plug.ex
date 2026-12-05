@@ -156,6 +156,27 @@ defmodule AshAuthentication.Phoenix.Plug do
   end
 
   @doc """
+  Sets the guest actor, the actor that stands in for a visitor who is not signed in.
+
+  Nothing uses a guest actor unless it is set here. Set it before `set_scope/2`,
+  as a plug with a fixed guest, or from a plug of your own when the guest is built
+  per request:
+
+      pipeline :browser do
+        plug :load_from_session
+        plug :set_guest_actor, %MyApp.Guest{}
+        plug :set_scope, scope: MyApp.Accounts.Scope, default_scope?: true
+      end
+
+  It is assigned as `guest_actor`. `set_scope/2` makes it the actor of a scope whose
+  subject is not signed in. Live sessions carry it into live views encrypted and
+  assign it there as `guest_actor`, the actor of every scope whose subject does not
+  load. The sign-in page's forms run their actions as it, whoever is signed in.
+  """
+  @spec set_guest_actor(Conn.t(), term) :: Conn.t()
+  def set_guest_actor(conn, actor), do: Conn.assign(conn, :guest_actor, actor)
+
+  @doc """
   Build a scope from the connection's assigns and store it, along with the actor.
 
   This plug takes the user from `conn.assigns.current_<subject_name>` (set by
@@ -169,6 +190,9 @@ defmodule AshAuthentication.Phoenix.Plug do
   It is a superset of `set_actor/2` — it also sets the Ash actor via
   `Ash.PlugHelpers.set_actor/2`, so use `set_scope` *instead of* `set_actor`, not
   alongside it.
+
+  When the subject is not signed in, the actor is the guest actor set by
+  `set_guest_actor/2`, or `nil` without one.
 
   The scope module is referenced only as data and instantiated at runtime with
   `Kernel.struct/2`, so this plug introduces no compile-time dependency on your
@@ -209,7 +233,10 @@ defmodule AshAuthentication.Phoenix.Plug do
     scope_module = Keyword.fetch!(opts, :scope)
     subject_name = Keyword.get(opts, :subject, :user)
 
-    actor = conn.assigns[String.to_existing_atom("current_#{subject_name}")]
+    actor =
+      conn.assigns[String.to_existing_atom("current_#{subject_name}")] ||
+        conn.assigns[:guest_actor]
+
     tenant = Ash.PlugHelpers.get_tenant(conn)
     scope = struct(scope_module, %{actor: actor, tenant: tenant})
 

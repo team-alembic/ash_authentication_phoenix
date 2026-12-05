@@ -205,6 +205,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.ResetForm do
       as: subject_name |> to_string(),
       transform_errors: _transform_errors(),
       tenant: socket.assigns.current_tenant,
+      actor: context[:private][:actor],
       id:
         "#{subject_name}-#{Strategy.name(strategy)}-#{resettable.request_password_reset_action_name}"
         |> slugify(),
