@@ -71,8 +71,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
       assigned to the singular `current_scope`, exposing it under the assign
       Phoenix-idiomatic code expects. Requires `:scope`.
     * `:actor` - The actor to load the subjects as: their tokens are verified, checked
-      for revocation and resolved to records with it. Usually the same `:actor`
-      given to the `load_from_session` plug.
+      for revocation and resolved to records with it.
     * `:on_mount_prepend` - Same as `:on_mount`, but for hooks that need to be
       run before AshAuthenticationPhoenix's hooks.
 

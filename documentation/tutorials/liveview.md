@@ -174,8 +174,9 @@ whose subject names it does not verify.
 
 ## Loading subjects as an actor
 
-When your policies need an actor to read users or their tokens, give the same
-actor to `load_from_session` and to the live session:
+When your policies need an actor to read users or their tokens, pass one to
+`load_from_session` for requests and to the live session for live views. Each
+loads the signed-in subjects as the actor it is given:
 
 ```elixir
 pipeline :browser do
@@ -189,7 +190,7 @@ ash_authentication_live_session :authentication_required,
 end
 ```
 
-The route macros, such as `sign_in_route/1`, take the same `actor` option.
+The route macros, such as `sign_in_route/1`, also take an `actor` option.
 
 ## Automatic Session Disconnection on Sign Out
 
