@@ -117,6 +117,20 @@ defmodule AshAuthentication.Phoenix.PlugTest do
       assert Ash.PlugHelpers.get_actor(conn) == nil
     end
 
+    test "leaves the guest actor out of the scope and the conn's actor" do
+      guest = %Example.Accounts.Guest{}
+
+      conn =
+        conn(:get, "/")
+        |> Plug.Conn.assign(:current_user, nil)
+        |> AuthPlug.set_guest_actor(guest)
+        |> AuthPlug.set_scope(scope: Example.Accounts.Scope, default_scope?: true)
+
+      assert conn.assigns.guest_actor == guest
+      assert conn.assigns.current_scope.actor == nil
+      assert Ash.PlugHelpers.get_actor(conn) == nil
+    end
+
     test "assigns the current_scope alias when default_scope? is true" do
       user = register_user("set-scope-default@example.com")
 
