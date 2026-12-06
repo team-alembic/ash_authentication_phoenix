@@ -276,8 +276,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     current_subject_name = String.to_atom("current_#{subject_name}")
     scope_name = String.to_atom("current_#{subject_name}_scope")
 
-    actor = socket.assigns[current_subject_name] || socket.assigns[:guest_actor]
-    scope = struct(scope_module, %{actor: actor, tenant: tenant})
+    scope = struct(scope_module, %{actor: socket.assigns[current_subject_name], tenant: tenant})
     socket = assign_new(socket, scope_name, fn -> scope end)
 
     if default_scope_subject == subject_name do

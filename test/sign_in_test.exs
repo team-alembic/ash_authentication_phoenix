@@ -148,6 +148,35 @@ defmodule AshAuthentication.Phoenix.SignInTest do
       assert_received {:action, :request_magic_link, %Example.Accounts.Guest{}}
       assert_received {:read, _action, %Example.Accounts.Guest{}}
     end
+
+    test "a password reset request runs as it", %{conn: conn} do
+      register_user("guest-reset@example.com")
+      {:ok, lv, _html} = conn |> get("/sign-in-as-guest") |> live()
+
+      lv
+      |> form("#user-password-request-password-reset-with-password-wrapper form", %{
+        "user" => %{"email" => "guest-reset@example.com"}
+      })
+      |> render_submit()
+
+      assert_received {:action, :request_password_reset_with_password, %Example.Accounts.Guest{}}
+    end
+
+    test "registration runs as it", %{conn: conn} do
+      {:ok, lv, _html} = conn |> get("/sign-in-as-guest") |> live()
+
+      lv
+      |> form("#user-password-register-with-password-wrapper form", %{
+        "user" => %{
+          "email" => "guest-register@example.com",
+          "password" => "so-secure!",
+          "password_confirmation" => "so-secure!"
+        }
+      })
+      |> render_submit()
+
+      assert_received {:create, :register_with_password, %Example.Accounts.Guest{}}
+    end
   end
 
   test "sign_in routes liveview honours external gettext_fn", %{conn: conn} do

@@ -50,6 +50,7 @@ defmodule AshAuthentication.Phoenix.Components.Password do
       `AshAuthentication.Info.strategy/2`.  Required.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
+    * `actor` - The actor to run the forms' actions as.
 
   ## Slots
 
@@ -101,6 +102,7 @@ defmodule AshAuthentication.Phoenix.Components.Password do
           optional(:path) => String.t(),
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
+          optional(:actor) => term,
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
         }
@@ -164,6 +166,7 @@ defmodule AshAuthentication.Phoenix.Components.Password do
       |> assign_new(:register_path, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
+      |> assign_new(:actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
 
     show =
@@ -189,6 +192,7 @@ defmodule AshAuthentication.Phoenix.Components.Password do
           overrides={@overrides}
           current_tenant={@current_tenant}
           context={@context}
+          actor={@actor}
           gettext_fn={@gettext_fn}
         >
           <%= cond do %>
@@ -249,6 +253,7 @@ defmodule AshAuthentication.Phoenix.Components.Password do
             overrides={@overrides}
             current_tenant={@current_tenant}
             context={@context}
+            actor={@actor}
             gettext_fn={@gettext_fn}
           >
             <%= cond do %>
@@ -306,6 +311,7 @@ defmodule AshAuthentication.Phoenix.Components.Password do
             overrides={@overrides}
             current_tenant={@current_tenant}
             context={@context}
+            actor={@actor}
             gettext_fn={@gettext_fn}
           >
             <%= cond do %>

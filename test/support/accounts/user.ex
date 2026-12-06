@@ -112,6 +112,14 @@ defmodule Example.Accounts.User do
     end
   end
 
+  changes do
+    change fn changeset, context ->
+             Helper.notify_test({:create, changeset.action.name, context.actor})
+             changeset
+           end,
+           on: [:create]
+  end
+
   preparations do
     prepare fn input, context ->
               Helper.notify_test({:action, input.action.name, context.actor})

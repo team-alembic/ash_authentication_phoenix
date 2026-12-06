@@ -39,6 +39,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp do
     * `auth_routes_prefix` - Optional prefix for authentication routes.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
+    * `actor` - The actor to run the forms' actions as.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
@@ -53,6 +54,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp do
           optional(:auth_routes_prefix) => String.t(),
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
+          optional(:actor) => term,
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
         }
@@ -84,6 +86,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp do
       |> assign_new(:gettext_fn, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
+      |> assign_new(:actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
 
     {:ok, socket}
@@ -126,6 +129,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp do
           overrides={@overrides}
           current_tenant={@current_tenant}
           context={@context}
+          actor={@actor}
           gettext_fn={@gettext_fn}
         />
       <% else %>

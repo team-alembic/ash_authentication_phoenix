@@ -8,7 +8,7 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
   use ExUnit.Case, async: false
   import Phoenix.ConnTest, only: [build_conn: 0, get: 2]
   import Phoenix.LiveViewTest, only: [live: 1]
-  import Plug.Test, only: [conn: 2, init_test_session: 2]
+  import Plug.Test, only: [conn: 2]
   alias Ash.Scope.ToOpts
   alias AshAuthentication.{Jwt, Phoenix.LiveSession, TokenResource.Actions}
   alias AshAuthentication.Phoenix.Plug, as: AuthPlug
@@ -283,7 +283,7 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
       refute Map.has_key?(result_socket.assigns, :guest_actor)
     end
 
-    test "is the actor of scopes whose subject is absent" do
+    test "is not the actor of any scope" do
       guest = %Example.Accounts.Guest{}
 
       session =
@@ -298,9 +298,9 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
 
       {:cont, result_socket} = LiveSession.on_mount(:default, %{}, session, build_socket())
 
-      assert result_socket.assigns.current_user == nil
-      assert result_socket.assigns.current_user_scope.actor == guest
-      assert result_socket.assigns.current_scope.actor == guest
+      assert result_socket.assigns.guest_actor == guest
+      assert result_socket.assigns.current_user_scope.actor == nil
+      assert result_socket.assigns.current_scope.actor == nil
     end
   end
 
@@ -327,39 +327,6 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
 
       assert Actions.jti_revoked?(Example.Accounts.Token, jti)
       assert after_revocation.assigns.current_user == nil
-    end
-
-    test "falls back to the guest actor once the session's jti is revoked" do
-      user = register_and_sign_in_user("revoked-jti-guest@example.com")
-      {jti, session_value} = session_identifier_for(user)
-      guest = %Example.Accounts.Guest{}
-
-      session =
-        conn_for_live_session()
-        |> init_test_session(%{"user" => session_value})
-        |> AuthPlug.load_from_session([])
-        |> AuthPlug.set_guest_actor(guest)
-        |> LiveSession.generate_session(
-          :ash_authentication_phoenix,
-          [],
-          Example.Accounts.Scope,
-          :user
-        )
-
-      {:cont, before_revocation} = LiveSession.on_mount(:default, %{}, session, build_socket())
-      assert before_revocation.assigns.current_scope.actor.id == user.id
-
-      :ok =
-        Actions.revoke_jti(
-          Example.Accounts.Token,
-          jti,
-          AshAuthentication.user_to_subject(user)
-        )
-
-      {:cont, after_revocation} = LiveSession.on_mount(:default, %{}, session, build_socket())
-
-      assert after_revocation.assigns.current_user == nil
-      assert after_revocation.assigns.current_scope.actor == guest
     end
 
     test "still loads the user while the session's jti remains valid" do

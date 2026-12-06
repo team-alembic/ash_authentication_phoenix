@@ -45,7 +45,8 @@ defmodule AshAuthentication.Phoenix.SignInLive do
       |> assign(:register_path, session["register_path"])
       |> assign(:current_tenant, session["tenant"])
       |> assign(:resources, session["resources"])
-      |> assign(:context, form_context(socket, session))
+      |> assign(:context, session["context"] || %{})
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign(:auth_routes_prefix, session["auth_routes_prefix"])
       |> assign(:gettext_fn, session["gettext_fn"])
 
@@ -76,14 +77,10 @@ defmodule AshAuthentication.Phoenix.SignInLive do
         overrides={@overrides}
         current_tenant={@current_tenant}
         context={@context}
+        actor={@guest_actor}
         gettext_fn={@gettext_fn}
       />
     </div>
     """
   end
-
-  defp form_context(%{assigns: %{guest_actor: guest_actor}}, session),
-    do: Ash.Helpers.deep_merge_maps(session["context"] || %{}, %{private: %{actor: guest_actor}})
-
-  defp form_context(_socket, session), do: session["context"] || %{}
 end
