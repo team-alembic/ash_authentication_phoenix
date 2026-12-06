@@ -205,9 +205,8 @@ end
 ```
 
 To build the guest per request, call `set_guest_actor/2` from a plug of your own.
-Live sessions carry it into live views encrypted and assign it as `guest_actor`,
-and the sign-in page gives it to its forms as their `actor`. It never becomes the
-conn's actor or a scope's.
+The sign-in page's forms then run their actions as the guest, and live views get it
+as the `guest_actor` assign.
 
 ## Automatic Session Disconnection on Sign Out
 

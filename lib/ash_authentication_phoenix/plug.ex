@@ -166,9 +166,7 @@ defmodule AshAuthentication.Phoenix.Plug do
         plug :set_guest_actor, %MyApp.Guest{}
       end
 
-  It is assigned as `guest_actor` and never becomes the conn's actor or a scope's.
-  Live sessions carry it into live views encrypted and assign it there as
-  `guest_actor`. The sign-in page passes it to its forms as their `actor`.
+  It is assigned as `guest_actor`, and live views get the same assign.
   """
   @spec set_guest_actor(Conn.t(), term) :: Conn.t()
   def set_guest_actor(conn, actor), do: Conn.assign(conn, :guest_actor, actor)
