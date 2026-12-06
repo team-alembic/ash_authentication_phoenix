@@ -91,6 +91,11 @@ defmodule AshAuthentication.Phoenix.Test.WebAuthnComponentsLive do
   end
 end
 
+defmodule Example.Accounts.SessionLoader do
+  @moduledoc false
+  defstruct []
+end
+
 defmodule AshAuthentication.Phoenix.Test.OnMountHook do
   @moduledoc false
   @doc false
@@ -159,6 +164,11 @@ defmodule AshAuthentication.Phoenix.Test.Router do
                   on_mount: [AshAuthentication.Phoenix.Test.OnMountHook],
                   layout: {AshAuthentication.Phoenix.Test.HomeLive, :live},
                   as: :on_mount_hooks
+
+    sign_in_route path: "/sign-in-as-loader",
+                  auth_routes_prefix: "/auth",
+                  actor: %Example.Accounts.SessionLoader{},
+                  as: :as_loader
 
     totp_2fa_route(Example.Accounts.User, :totp,
       path: "/totp-2fa-on-mount",

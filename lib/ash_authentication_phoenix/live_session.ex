@@ -70,6 +70,8 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     * `:default_scope` - The subject name (e.g. `:user`) whose scope should also be
       assigned to the singular `current_scope`, exposing it under the assign
       Phoenix-idiomatic code expects. Requires `:scope`.
+    * `:actor` - The actor to load the subjects as: their tokens are verified, checked
+      for revocation and resolved to records with it.
     * `:on_mount_prepend` - Same as `:on_mount`, but for hooks that need to be
       run before AshAuthenticationPhoenix's hooks.
 
@@ -120,11 +122,12 @@ defmodule AshAuthentication.Phoenix.LiveSession do
   """
   def opts(custom_opts \\ []) do
     resources = custom_opts[:resources]
+    mount_opts = Keyword.take(custom_opts, [:resources, :actor])
 
     on_mount =
-      if resources,
-        do: [{LiveSession, {:default, resources: resources}}],
-        else: [LiveSession]
+      if mount_opts == [],
+        do: [LiveSession],
+        else: [{LiveSession, {:default, mount_opts}}]
 
     session =
       {__MODULE__, :generate_session,
@@ -138,7 +141,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
 
     opts =
       custom_opts
-      |> Keyword.drop([:scope, :default_scope, :resources])
+      |> Keyword.drop([:scope, :default_scope, :resources, :actor])
       |> Keyword.update(:on_mount, on_mount, &(on_mount ++ List.wrap(&1)))
       |> Keyword.put(:session, session)
 
@@ -168,11 +171,14 @@ defmodule AshAuthentication.Phoenix.LiveSession do
   "user?id=aa6c179c-ee75-4d49-8796-528c2981b396"}` becomes an assign called
   `current_user` with the loaded user as the value.
 
-  `{:default, resources: resources}` does the same for the listed authenticated
-  resources only, in place of every authenticated resource of the otp app.
+  `{:default, opts}` does the same, where `opts` may hold:
+
+    * `:resources` - the authenticated resources to load, in place of every
+      authenticated resource of the otp app.
+    * `:actor` - the actor to load the subjects as.
   """
   @spec on_mount(
-          atom | {:set_otp_app, atom} | {:default, [{:resources, [module]}]},
+          atom | {:set_otp_app, atom} | {:default, [{:resources, [module]} | {:actor, term}]},
           %{required(String.t()) => any},
           %{required(String.t()) => any},
           Socket.t()
@@ -184,10 +190,10 @@ defmodule AshAuthentication.Phoenix.LiveSession do
         {:cont, assign(socket, :otp_app, otp_app)}
 
       :default ->
-        mount_default(session, socket, nil)
+        mount_default(session, socket, [])
 
-      {:default, opts} ->
-        mount_default(session, socket, opts[:resources])
+      {:default, mount_opts} ->
+        mount_default(session, socket, mount_opts)
 
       _ ->
         {:cont, socket}
@@ -195,7 +201,7 @@ defmodule AshAuthentication.Phoenix.LiveSession do
   end
 
   # sobelow_skip ["DOS.StringToAtom"]
-  defp mount_default(session, socket, resources) do
+  defp mount_default(session, socket, mount_opts) do
     tenant = socket.assigns[:current_tenant] || session["tenant"]
 
     socket =
@@ -208,10 +214,11 @@ defmodule AshAuthentication.Phoenix.LiveSession do
     context = session["context"] || %{}
     scope_module = session["scope"]
     default_scope_subject = session["default_scope"]
-    opts = [tenant: tenant, context: context]
+    opts = [tenant: tenant, context: context, actor: mount_opts[:actor]]
 
     resources =
-      resources || AshAuthentication.authenticated_resources(otp_app_from_socket(socket))
+      mount_opts[:resources] ||
+        AshAuthentication.authenticated_resources(otp_app_from_socket(socket))
 
     resources
     |> Stream.map(

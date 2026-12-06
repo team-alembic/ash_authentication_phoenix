@@ -6,8 +6,12 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
   @moduledoc false
 
   use ExUnit.Case, async: false
+  import Phoenix.ConnTest, only: [build_conn: 0, get: 2]
+  import Phoenix.LiveViewTest, only: [live: 1]
   alias Ash.Scope.ToOpts
   alias AshAuthentication.{Jwt, Phoenix.LiveSession, TokenResource.Actions}
+
+  @endpoint AshAuthentication.Phoenix.Test.Endpoint
 
   describe "on_mount with multiple authenticated resources" do
     test "loads first resource when only user credentials present" do
@@ -344,6 +348,50 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
     end
   end
 
+  describe "the actor option" do
+    test "on_mount loads signed-in subjects as the actor" do
+      user = register_and_sign_in_user("actor-option@example.com")
+      {_jti, session_value} = session_identifier_for(user)
+      flush_reads()
+
+      {:cont, result_socket} =
+        LiveSession.on_mount(
+          {:default, actor: %Example.Accounts.SessionLoader{}},
+          %{},
+          %{"user" => session_value},
+          build_socket()
+        )
+
+      assert result_socket.assigns.current_user.id == user.id
+      assert_received {:read, _action, %Example.Accounts.SessionLoader{}}
+      refute_received {:read, _action, nil}
+    end
+
+    test "opts/1 hands the actor to the hook only" do
+      loader = %Example.Accounts.SessionLoader{}
+      opts = LiveSession.opts(actor: loader)
+
+      assert opts[:on_mount] == [{LiveSession, {:default, actor: loader}}]
+      assert {LiveSession, :generate_session, [nil, [], nil, nil, nil]} = opts[:session]
+      refute Keyword.has_key?(opts, :actor)
+    end
+
+    test "a route macro's live view loads signed-in subjects as its actor" do
+      user = register_and_sign_in_user("route-actor-option@example.com")
+      {_jti, session_value} = session_identifier_for(user)
+
+      conn =
+        build_conn()
+        |> Plug.Test.init_test_session(%{"user" => session_value})
+        |> get("/sign-in-as-loader")
+
+      flush_reads()
+      {:ok, _lv, _html} = live(conn)
+
+      assert_received {:read, _action, %Example.Accounts.SessionLoader{}}
+    end
+  end
+
   defp register_and_sign_in_user(email, resource \\ Example.Accounts.User) do
     resource
     |> Ash.Changeset.for_create(:register_with_password, %{
@@ -364,6 +412,14 @@ defmodule AshAuthentication.Phoenix.LiveSessionTest do
   defp session_identifier_for(user) do
     {:ok, %{"sub" => subject, "jti" => jti}} = Jwt.peek(user.__metadata__.token)
     {jti, jti <> ":" <> subject}
+  end
+
+  defp flush_reads do
+    receive do
+      {:read, _action, _actor} -> flush_reads()
+    after
+      0 -> :ok
+    end
   end
 
   defp build_socket do
