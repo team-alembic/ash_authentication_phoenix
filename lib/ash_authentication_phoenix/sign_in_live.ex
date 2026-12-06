@@ -77,7 +77,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
         overrides={@overrides}
         current_tenant={@current_tenant}
         context={@context}
-        actor={@guest_actor}
+        guest_actor={@guest_actor}
         gettext_fn={@gettext_fn}
       />
     </div>

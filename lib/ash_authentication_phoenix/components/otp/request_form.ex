@@ -36,7 +36,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp.RequestForm do
     * `label` - Text to show in the `h2` heading. `false` to disable.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
-    * `actor` - The actor to run the form's action as.
+    * `guest_actor` - The guest actor to run the form's action as.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
@@ -61,7 +61,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp.RequestForm do
           optional(:label) => String.t() | false,
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
-          optional(:actor) => term,
+          optional(:guest_actor) => term,
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
         }
@@ -82,7 +82,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp.RequestForm do
       |> assign_new(:gettext_fn, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
-      |> assign_new(:actor, fn -> nil end)
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign_new(:form, fn -> blank_form(strategy, assigns[:context] || %{}, assigns) end)
 
     {:ok, socket}
@@ -210,7 +210,7 @@ defmodule AshAuthentication.Phoenix.Components.Otp.RequestForm do
         "#{subject_name}-#{Strategy.name(strategy)}-#{strategy.request_action_name}"
         |> slugify(),
       tenant: assigns[:current_tenant],
-      actor: assigns[:actor],
+      actor: assigns[:guest_actor],
       transform_errors: _transform_errors(),
       context:
         Ash.Helpers.deep_merge_maps(context, %{

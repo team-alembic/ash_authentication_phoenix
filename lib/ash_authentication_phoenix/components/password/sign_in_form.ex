@@ -35,7 +35,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
       Set to `false` to disable.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
-    * `actor` - The actor to run the form's action as.
+    * `guest_actor` - The guest actor to run the form's action as.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
@@ -56,7 +56,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
           optional(:label) => String.t() | false,
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
-          optional(:actor) => term,
+          optional(:guest_actor) => term,
           optional(:auth_routes_prefix) => String.t(),
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
@@ -80,7 +80,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
       |> assign_new(:gettext_fn, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
-      |> assign_new(:actor, fn -> nil end)
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
       |> assign_new(:remember_me_field, fn -> Helpers.remember_me_field(assigns.strategy) end)
       |> assign_new(:sign_in_token_params, fn -> nil end)
@@ -112,7 +112,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
           "#{subject_name}-#{Strategy.name(strategy)}-#{strategy.sign_in_action_name}"
           |> slugify(),
         tenant: assigns[:current_tenant],
-        actor: socket.assigns.actor,
+        actor: socket.assigns.guest_actor,
         transform_errors: _transform_errors(),
         context: context
       )

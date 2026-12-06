@@ -33,7 +33,7 @@ defmodule AshAuthentication.Phoenix.Components.MagicLink do
       `AshAuthentication.Info.strategy/2`.  Required.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
-    * `actor` - The actor to run the forms' actions as.
+    * `guest_actor` - The guest actor to run the forms' actions as.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
@@ -49,7 +49,7 @@ defmodule AshAuthentication.Phoenix.Components.MagicLink do
           required(:strategy) => AshAuthentication.Strategy.t(),
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
-          optional(:actor) => term,
+          optional(:guest_actor) => term,
           optional(:auth_routes_prefix) => String.t(),
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
@@ -71,7 +71,7 @@ defmodule AshAuthentication.Phoenix.Components.MagicLink do
       |> assign_new(:label, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
-      |> assign_new(:actor, fn -> nil end)
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
 
     form = blank_form(strategy, assigns[:context] || %{}, socket)
@@ -191,7 +191,7 @@ defmodule AshAuthentication.Phoenix.Components.MagicLink do
       id:
         "#{subject_name}-#{Strategy.name(strategy)}-#{strategy.request_action_name}" |> slugify(),
       tenant: socket.assigns.current_tenant,
-      actor: socket.assigns.actor,
+      actor: socket.assigns.guest_actor,
       transform_errors: _transform_errors(),
       context:
         Ash.Helpers.deep_merge_maps(context, %{
