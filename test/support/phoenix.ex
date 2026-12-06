@@ -244,6 +244,16 @@ defmodule AshAuthentication.Phoenix.Test.Router do
     reset_route as: :unscoped
   end
 
+  # auth_routes given module aliases (controller, not_found_plug) for router_test
+  scope "/aliased" do
+    pipe_through :browser
+
+    alias AshAuthentication.Phoenix.Test.AuthController
+    alias AshAuthentication.Phoenix.Test.NotFoundPlug
+
+    auth_routes AuthController, Example.Accounts.User, path: "/auth", not_found_plug: NotFoundPlug
+  end
+
   scope "/", AshAuthentication.Phoenix.Test do
     pipe_through(:browser)
 

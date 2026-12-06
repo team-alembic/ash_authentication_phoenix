@@ -228,6 +228,9 @@ defmodule AshAuthentication.Phoenix.Router do
           auth_route_options
         ) :: Macro.t()
   defmacro auth_routes(auth_controller, resource_or_resources, opts \\ []) when is_list(opts) do
+    auth_controller = expand_alias(auth_controller, __CALLER__)
+    opts = expand_opts_aliases(opts, __CALLER__)
+
     resource_or_resources =
       resource_or_resources
       |> List.wrap()

@@ -80,6 +80,28 @@ defmodule AshAuthentication.Phoenix.RouterTest do
     assert extra.layout == {AshAuthentication.Phoenix.Test.HomeLive, :live}
   end
 
+  test "auth_routes resolves controller and not_found_plug aliases" do
+    scoped =
+      Phoenix.Router.route_info(AshAuthentication.Phoenix.Test.Router, "GET", "/auth/x", nil)
+
+    assert scoped.plug == StrategyRouter
+    assert scoped.plug_opts[:controller] == AshAuthentication.Phoenix.Test.AuthController
+    assert scoped.plug_opts[:not_found_plug] == nil
+
+    aliased =
+      Phoenix.Router.route_info(
+        AshAuthentication.Phoenix.Test.Router,
+        "GET",
+        "/aliased/auth/x",
+        nil
+      )
+
+    assert aliased.plug == StrategyRouter
+    assert aliased.plug_opts[:path] == "/aliased/auth"
+    assert aliased.plug_opts[:controller] == AshAuthentication.Phoenix.Test.AuthController
+    assert aliased.plug_opts[:not_found_plug] == AshAuthentication.Phoenix.Test.NotFoundPlug
+  end
+
   test "oauth2/oidc callback routes accept both GET and POST" do
     by_path =
       %{resources: [Example.Accounts.User]}
