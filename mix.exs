@@ -146,7 +146,7 @@ defmodule AshAuthentication.Phoenix.MixProject do
       {:phoenix_live_view, "~> 1.1"},
       {:phoenix_view, "~> 2.0"},
       {:phoenix, "~> 1.6"},
-      {:bcrypt_elixir, "~> 3.0"},
+      {:bcrypt_elixir, "~> 3.0 or ~> 4.0"},
       {:slugify, "~> 1.3"},
       {:gettext, "~> 0.26 or ~> 1.0", optional: true},
       {:eqrcode, "~> 0.1", optional: true},
