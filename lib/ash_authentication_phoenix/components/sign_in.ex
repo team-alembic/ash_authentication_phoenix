@@ -49,6 +49,7 @@ defmodule AshAuthentication.Phoenix.Components.SignIn do
     * `register_path` - The path to use for register links
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
+    * `guest_actor` - The guest actor to run the forms' actions as.
   """
 
   use AshAuthentication.Phoenix.Web, :live_component
@@ -63,6 +64,7 @@ defmodule AshAuthentication.Phoenix.Components.SignIn do
           optional(:register_path) => String.t(),
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
+          optional(:guest_actor) => term,
           optional(:overrides) => [module],
           optional(:resources) => [module],
           optional(:gettext_fn) => {module, atom}
@@ -110,6 +112,7 @@ defmodule AshAuthentication.Phoenix.Components.SignIn do
       |> assign_new(:register_path, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
       |> assign(:dev_mailbox_path, dev_mailbox_path())
 
@@ -144,6 +147,7 @@ defmodule AshAuthentication.Phoenix.Components.SignIn do
           overrides={@overrides}
           current_tenant={@current_tenant}
           context={@context}
+          guest_actor={@guest_actor}
           gettext_fn={@gettext_fn}
         />
 
@@ -165,6 +169,7 @@ defmodule AshAuthentication.Phoenix.Components.SignIn do
           overrides={@overrides}
           current_tenant={@current_tenant}
           context={@context}
+          guest_actor={@guest_actor}
           gettext_fn={@gettext_fn}
         />
       <% end %>
@@ -197,6 +202,7 @@ defmodule AshAuthentication.Phoenix.Components.SignIn do
           overrides={@overrides}
           current_tenant={@current_tenant}
           context={@context}
+          guest_actor={@guest_actor}
           gettext_fn={@gettext_fn}
         />
       </div>

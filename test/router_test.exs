@@ -6,6 +6,7 @@ defmodule AshAuthentication.Phoenix.RouterTest do
   @moduledoc false
   use ExUnit.Case
 
+  alias AshAuthentication.Phoenix.Plug, as: AuthPlug
   alias AshAuthentication.Phoenix.StrategyRouter
 
   test "sign_in_routes adds a route according to its scope" do
@@ -30,6 +31,26 @@ defmodule AshAuthentication.Phoenix.RouterTest do
                   "resources" => nil
                 }
               ]}
+  end
+
+  test "generate_session/2 adds the guest actor, encrypted, only when one is set" do
+    conn =
+      Plug.Test.conn(:get, "/")
+      |> Plug.Conn.put_private(:phoenix_endpoint, AshAuthentication.Phoenix.Test.Endpoint)
+      |> Ash.PlugHelpers.set_actor(%Example.Accounts.Guest{})
+
+    assert AshAuthentication.Phoenix.Router.generate_session(conn, %{"otp_app" => nil}) == %{
+             "otp_app" => nil,
+             "tenant" => nil,
+             "context" => nil
+           }
+
+    session =
+      conn
+      |> AuthPlug.set_guest_actor(%Example.Accounts.Guest{})
+      |> AshAuthentication.Phoenix.Router.generate_session(%{})
+
+    assert is_binary(session["guest_actor"])
   end
 
   test "sign_in_route registers on_mount hooks and layout given as options" do

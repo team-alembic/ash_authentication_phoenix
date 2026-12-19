@@ -32,6 +32,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
     * `socket` - Needed to infer the otp-app from the Phoenix endpoint.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
+    * `guest_actor` - The guest actor to run the form's action as.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
@@ -51,6 +52,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
           optional(:live_action) => :sign_in | :register,
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
+          optional(:guest_actor) => term,
           optional(:auth_routes_prefix) => String.t(),
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
@@ -78,6 +80,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
       |> assign_new(:gettext_fn, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
 
     context =
@@ -104,6 +107,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
         as: subject_name |> to_string(),
         transform_errors: _transform_errors(),
         tenant: socket.assigns[:current_tenant],
+        actor: socket.assigns.guest_actor,
         context: context,
         id:
           "#{subject_name}-#{Strategy.name(strategy)}-#{strategy.register_action_name}"
