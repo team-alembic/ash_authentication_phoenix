@@ -215,7 +215,7 @@ if Code.ensure_loaded?(Igniter) do
           |> set_live_socket_id(token)
           |> assign(:current_user, user)
           |> put_session(:return_to, return_to)
-          |> redirect(to: ~p"/totp-verify/#{token}")
+          |> redirect(to: ~p"/totp-verify")
         else
           conn
           |> store_in_session(user)

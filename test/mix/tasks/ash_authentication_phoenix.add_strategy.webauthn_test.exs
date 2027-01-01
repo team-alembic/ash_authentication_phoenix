@@ -145,4 +145,35 @@ defmodule Mix.Tasks.AshAuthenticationPhoenix.AddStrategy.WebauthnTest do
       refute diff(result) =~ "webauthn_setup_route"
     end
   end
+
+  describe "--mode 2fa" do
+    test "sign-in clause redirects to verify without the token in the URL" do
+      result =
+        project_with_app_js()
+        |> Igniter.Project.Module.create_module(TestWeb.Router, """
+        use TestWeb, :router
+
+        scope "/", TestWeb do
+          pipe_through :browser
+        end
+        """)
+        |> Igniter.Project.Module.create_module(TestWeb.AuthController, """
+        use TestWeb, :controller
+        use AshAuthentication.Phoenix.Controller
+
+        def success(conn, _activity, _user, _token) do
+          redirect(conn, to: ~p"/")
+        end
+        """)
+        |> apply_igniter!()
+        |> Igniter.compose_task("ash_authentication_phoenix.add_strategy.webauthn", [
+          "--mode",
+          "2fa"
+        ])
+
+      controller_diff = diff(result, path: "lib/test_web/auth_controller.ex")
+      assert controller_diff =~ ~s(redirect(to: ~p"/webauthn-verify"\))
+      refute controller_diff =~ "webauthn-verify/"
+    end
+  end
 end

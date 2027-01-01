@@ -10,20 +10,28 @@ defmodule AshAuthentication.Phoenix.WebAuthnVerifyLive do
   @moduledoc """
   A generic, white-label WebAuthn second-factor verification page.
 
-  Two flows are supported:
+  This page verifies the `current_user` from the session, and is used in two
+  situations:
 
-  ## Token flow (primary → second factor)
+  ## After primary sign-in (primary → second factor)
 
   Used right after a primary sign-in (e.g. password) when the user has a
-  passkey registered. The `:token` URL parameter is the short-lived JWT issued
-  by the primary strategy; this page performs the WebAuthn ceremony and
-  exchanges the verified token for a session.
+  passkey registered. Your `AuthController` stores the user in the session and
+  redirects here; this page performs the WebAuthn ceremony and exchanges the
+  result for a session that carries `:webauthn_verified_at`.
 
   ## Step-up flow
 
   Used by an already-signed-in user re-asserting their second factor for a
-  sensitive operation. No token is required — the page reads the
-  `current_user` from the session.
+  sensitive operation.
+
+  > ### Do not put the user's token in the URL {: .warning}
+  >
+  > Earlier versions of the generated `AuthController` redirected to
+  > `/webauthn-verify/<token>`. URL paths are recorded in request logs, proxy logs and
+  > browser history, and that token authenticates as the user until it expires.
+  > The `/webauthn-verify/:token` route is deprecated and is only kept so that existing
+  > applications keep working. Redirect to `/webauthn-verify` instead.
 
   ## Usage
 

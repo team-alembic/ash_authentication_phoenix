@@ -91,7 +91,8 @@ defmodule Mix.Tasks.AshAuthenticationPhoenix.AddStrategy.TotpTest do
 
       controller_diff = diff(result, path: "lib/test_web/auth_controller.ex")
       assert controller_diff =~ "store_in_session(user)"
-      assert controller_diff =~ "totp-verify"
+      assert controller_diff =~ ~s(redirect(to: ~p"/totp-verify"\))
+      refute controller_diff =~ "totp-verify/"
     end
 
     test "inserts registration redirect clause before existing success/4", %{

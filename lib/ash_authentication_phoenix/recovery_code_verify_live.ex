@@ -10,20 +10,27 @@ defmodule AshAuthentication.Phoenix.RecoveryCodeVerifyLive do
   @moduledoc """
   A generic, white-label recovery code verification page.
 
-  This live-view supports two authentication flows:
+  This live-view verifies the `current_user` from the session, and is used in two
+  situations:
 
-  ## Token-based Flow (Password -> Recovery Code)
+  ## After primary sign-in (Password -> Recovery Code)
 
   Used after a user has authenticated with their primary credentials (e.g., password)
-  but needs to complete 2FA and cannot access their TOTP authenticator. The `token`
-  URL parameter contains a partial authentication token that will be exchanged for a
-  full session token after successful recovery code verification.
+  but needs to complete 2FA and cannot access their TOTP authenticator.
 
   ## Step-up Authentication Flow
 
   Used when an already-authenticated user needs to verify their identity to access
-  protected resources. In this mode, no token is required - the verification uses
-  the `current_user` from the session.
+  protected resources.
+
+  > ### Do not put the user's token in the URL {: .warning}
+  >
+  > Earlier versions linked here from the TOTP verification page as
+  > `/recovery-code-verify/<token>`. URL paths are recorded in request logs, proxy
+  > logs and browser history, and that token authenticates as the user until it
+  > expires. The `/recovery-code-verify/:token` route is deprecated and is only kept
+  > so that existing applications keep working. Link to `/recovery-code-verify`
+  > instead.
 
   ## Usage
 

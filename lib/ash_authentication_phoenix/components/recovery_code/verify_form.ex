@@ -27,10 +27,9 @@ defmodule AshAuthentication.Phoenix.Components.RecoveryCode.VerifyForm do
 
   ## Token-based Flow (mode: :token)
 
-  Used after primary authentication (e.g., password sign-in) as a 2FA fallback
-  when the user cannot access their TOTP authenticator. The token contains partial
-  authentication info that will be exchanged for a full session token after
-  successful recovery code verification.
+  Deprecated. Used when the page was reached with the user's token in the URL
+  path. The token is not needed to verify the code, as the user is read from
+  the session, and it should not be placed in a URL.
 
   ## Step-up Authentication Flow (mode: :step_up)
 
@@ -183,7 +182,7 @@ defmodule AshAuthentication.Phoenix.Components.RecoveryCode.VerifyForm do
 
             <%= if totp_path = override_for(@overrides, :totp_link_path) do %>
               <.link
-                navigate={if @mode == :token, do: "#{totp_path}/#{@token}", else: totp_path}
+                navigate={totp_path}
                 class={override_for(@overrides, :totp_link_class)}
               >
                 {_gettext(override_for(@overrides, :totp_link_text, "Use authenticator app instead"))}

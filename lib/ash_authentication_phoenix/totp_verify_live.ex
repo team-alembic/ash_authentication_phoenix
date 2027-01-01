@@ -10,20 +10,27 @@ defmodule AshAuthentication.Phoenix.TotpVerifyLive do
   @moduledoc """
   A generic, white-label TOTP verification page for two-factor authentication.
 
-  This live-view supports two authentication flows:
+  This live-view verifies the `current_user` from the session, and is used in two
+  situations:
 
-  ## Token-based Flow (Password → TOTP)
+  ## After primary sign-in (Password → TOTP)
 
   Used after a user has authenticated with their primary credentials (e.g., password)
-  but still needs to complete TOTP verification. The `token` URL parameter contains
-  a partial authentication token that will be exchanged for a full session token
-  after successful TOTP verification.
+  but still needs to complete TOTP verification. Your `AuthController` stores the
+  user in the session and redirects here.
 
   ## Step-up Authentication Flow
 
   Used when an already-authenticated user needs to verify their TOTP code to access
-  protected resources. In this mode, no token is required - the verification uses
-  the `current_user` from the session.
+  protected resources.
+
+  > ### Do not put the user's token in the URL {: .warning}
+  >
+  > Earlier versions of the generated `AuthController` redirected to
+  > `/totp-verify/<token>`. URL paths are recorded in request logs, proxy logs and
+  > browser history, and that token authenticates as the user until it expires.
+  > The `/totp-verify/:token` route is deprecated and is only kept so that existing
+  > applications keep working. Redirect to `/totp-verify` instead.
 
   ## Usage
 

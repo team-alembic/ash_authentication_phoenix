@@ -800,9 +800,9 @@ defmodule AshAuthentication.Phoenix.Router do
           end
 
         live_session :"#{unquote(as)}_totp_verify", live_session_opts do
-          # Token-based flow (password → TOTP): /totp-verify/:token
+          # Deprecated, kept for existing applications: /totp-verify/:token
           live("/:token", unquote(live_view), :totp_verify, as: unquote(as))
-          # Step-up authentication flow: /totp-verify (for authenticated users)
+          # The user is read from the session: /totp-verify
           live("/", unquote(live_view), :totp_verify, as: :"#{unquote(as)}_step_up")
         end
       end
@@ -949,10 +949,12 @@ defmodule AshAuthentication.Phoenix.Router do
   Generates a WebAuthn second-factor verification page using LiveView.
 
   Mirrors `totp_2fa_route/3` but for the WebAuthn strategy. Mounts
-  `AshAuthentication.Phoenix.WebAuthnVerifyLive` and offers two flows:
+  `AshAuthentication.Phoenix.WebAuthnVerifyLive` at:
 
-    * `/<path>/:token` — token flow, used after a primary sign-in.
-    * `/<path>` — step-up flow, used by an already-signed-in user.
+    * `/<path>` — used after a primary sign-in, and for step-up by an
+      already-signed-in user. The user is read from the session.
+    * `/<path>/:token` — deprecated, kept for existing applications. Do not
+      redirect to it: URL paths are recorded in logs and browser history.
 
   ## Options
 
@@ -1190,8 +1192,8 @@ defmodule AshAuthentication.Phoenix.Router do
   Generates a recovery code verification page for two-factor authentication fallback using LiveView.
 
   This page is used when a user needs to authenticate with a recovery code instead of
-  their TOTP authenticator. It supports both token-based flow (after password sign-in)
-  and step-up authentication (re-verify for protected resources).
+  their TOTP authenticator, both after password sign-in and for step-up authentication
+  (re-verify for protected resources). The user is read from the session.
 
   Available options are:
 

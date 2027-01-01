@@ -29,9 +29,9 @@ defmodule AshAuthentication.Phoenix.Components.Totp.Verify2faForm do
 
   ## Token-based Flow (mode: :token)
 
-  Used after primary authentication (e.g., password sign-in) when the user has
-  TOTP enabled. The token contains partial authentication info that will be
-  exchanged for a full session token after TOTP verification.
+  Deprecated. Used when the page was reached with the user's token in the URL
+  path. The token is not needed to verify the code, as the user is read from
+  the session, and it should not be placed in a URL.
 
   ## Step-up Authentication Flow (mode: :step_up)
 
@@ -52,7 +52,7 @@ defmodule AshAuthentication.Phoenix.Components.Totp.Verify2faForm do
 
     * `strategy` - The TOTP strategy configuration. Required.
     * `mode` - The verification mode: `:token`, `:step_up`, or `:error`. Required.
-    * `token` - The partial authentication token (required for `:token` mode).
+    * `token` - Deprecated. The token the page was reached with in `:token` mode.
     * `current_user` - The authenticated user (required for `:step_up` mode).
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
@@ -210,9 +210,7 @@ defmodule AshAuthentication.Phoenix.Components.Totp.Verify2faForm do
 
             <%= if recovery_path = override_for(@overrides, :recovery_code_link_path) do %>
               <.link
-                navigate={
-                  if @mode == :token && @token, do: "#{recovery_path}/#{@token}", else: recovery_path
-                }
+                navigate={recovery_path}
                 class={override_for(@overrides, :recovery_code_link_class)}
               >
                 {_gettext(

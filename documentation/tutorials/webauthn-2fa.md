@@ -117,14 +117,17 @@ pages used by the 2FA flow. They're analogous to the TOTP equivalents:
 
 ### `webauthn_2fa_route`
 
-The verification page. Mounted by default at `/webauthn-verify`. Two flows:
+The verification page. Mounted by default at `/webauthn-verify`. It reads the
+user from the session, and is used in two situations:
 
-- **Token flow** (`/webauthn-verify/:token`) — used after a primary sign-in. The
-  `:token` is a short-lived JWT containing the user's subject; the page
-  performs the WebAuthn ceremony, exchanges the asserted token for a session
-  on success.
-- **Step-up flow** (`/webauthn-verify`) — used by an already-signed-in user
-  re-asserting their second factor for a sensitive action.
+- **After a primary sign-in** — the `AuthController` stores the user in the
+  session and redirects here; the page performs the WebAuthn ceremony and
+  exchanges the result for a session that carries `:webauthn_verified_at`.
+- **Step-up** — used by an already-signed-in user re-asserting their second
+  factor for a sensitive action.
+
+A `/webauthn-verify/:token` route is also mounted. It is deprecated and only
+kept so that existing applications keep working; see the note below.
 
 ### `webauthn_setup_route`
 
@@ -307,7 +310,7 @@ defmodule MyAppWeb.AuthController do
         |> set_live_socket_id(token)
         |> assign(:current_user, user)
         |> put_session(:return_to, return_to)
-        |> redirect(to: ~p"/webauthn-verify/#{token}")
+        |> redirect(to: ~p"/webauthn-verify")
 
       true ->
         conn
@@ -323,6 +326,16 @@ defmodule MyAppWeb.AuthController do
   def success(conn, activity, user, token), do: # ...
 end
 ```
+
+> ### Upgrading an existing application {: .warning}
+>
+> Earlier versions generated this clause as
+> `redirect(to: ~p"/webauthn-verify/#{token}")`. That puts the user's token in the URL
+> path, where request logs, proxy logs and browser history record it, and the
+> token authenticates as the user until it expires. The generated code lives
+> in your application, so upgrading the dependency does not change it: edit
+> your `AuthController` to redirect to `~p"/webauthn-verify"`. The token is not needed,
+> because the user is already in the session.
 
 The single clause matches both the *initial* primary sign-in and the
 *follow-up* `sign_in_with_token` that the WebAuthn LiveView triggers after a
@@ -408,8 +421,8 @@ Pass `continue_path={"/some/path"}` to the live component to surface the
 ## Step-up authentication
 
 The same verify page handles "I'm signed in but I need to re-prove this is
-me before doing X". Send the user to `/webauthn-verify` (no `:token` —
-that's the trigger for step-up mode) and they get a one-shot ceremony. On
+me before doing X". Send the user to `/webauthn-verify` and they get a
+one-shot ceremony. On
 success the JWT is re-issued with a fresh `:webauthn_verified_at` and
 `RequireWebAuthn`'s `:max_age` check passes again.
 

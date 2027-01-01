@@ -26,13 +26,14 @@ defmodule AshAuthentication.Phoenix.Components.WebAuthn.Verify2faForm do
 
   Two modes:
 
-  * `:token` — primary sign-in just completed; `@token` is the short-lived
-    JWT issued by the primary strategy. After a successful WebAuthn
-    assertion the token is exchanged at the strategy's `sign_in_with_token`
-    endpoint for a session that carries the `:webauthn_verified_at` metadata.
-  * `:step_up` — already-authenticated user re-asserting. No token; the
-    component issues its own short-lived token after the ceremony so the
-    same exchange can produce a refreshed session.
+  * `:step_up` — the user is in the session, either because a primary
+    sign-in just completed or because they are re-asserting. The component
+    issues its own short-lived token after the ceremony, which is exchanged
+    at the strategy's `sign_in_with_token` endpoint for a session that
+    carries the `:webauthn_verified_at` metadata.
+  * `:token` — deprecated. The page was reached with the user's token in the
+    URL path; `@token` is only used to identify the user when there is none
+    in the session. A token should not be placed in a URL.
 
   Reuses the existing `WebAuthnAuthenticationHook` JS hook because the
   challenge / assertion shape is identical to a primary-mode sign-in

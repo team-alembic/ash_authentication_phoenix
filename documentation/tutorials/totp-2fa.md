@@ -232,7 +232,7 @@ defmodule MyAppWeb.AuthController do
       |> set_live_socket_id(token)
       |> assign(:current_user, user)
       |> put_session(:return_to, return_to)
-      |> redirect(to: ~p"/totp-verify/#{token}")
+      |> redirect(to: ~p"/totp-verify")
     else
       # No TOTP configured — redirect to setup
       conn
@@ -268,7 +268,7 @@ end
 ### How the flow works
 
 1. **Sign-in**: When a user signs in (via password or magic link), the first clause matches `:sign_in` or `:sign_in_with_token`. It stores the user in session, then checks if TOTP is configured:
-   - **TOTP configured**: redirects to `/totp-verify/:token` where the built-in `TotpVerifyLive` presents the code entry form
+   - **TOTP configured**: redirects to `/totp-verify` where the built-in `TotpVerifyLive` presents the code entry form
    - **TOTP not configured**: redirects to `/totp-setup` where the built-in `TotpSetupLive` shows the QR code setup flow
 
 2. **Registration**: New users (e.g., via magic link with `registration_enabled? true`) match the `:register` clause and are always redirected to TOTP setup.
@@ -281,6 +281,16 @@ end
 > plug can find the user via `get_actor(conn)`. The `RequireTotp` plug or
 > LiveView hook can be used on protected routes to ensure TOTP verification
 > has been completed before granting access to sensitive resources.
+
+> ### Upgrading an existing application {: .warning}
+>
+> Earlier versions generated this clause as
+> `redirect(to: ~p"/totp-verify/#{token}")`. That puts the user's token in the URL
+> path, where request logs, proxy logs and browser history record it, and the
+> token authenticates as the user until it expires. The generated code lives
+> in your application, so upgrading the dependency does not change it: edit
+> your `AuthController` to redirect to `~p"/totp-verify"`. The token is not needed,
+> because the user is already in the session.
 
 ## Authentication Metadata
 

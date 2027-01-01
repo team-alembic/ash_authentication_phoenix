@@ -52,13 +52,17 @@ end
 
 ### recovery_code_verify_route
 
-Generates a recovery code verification page. Supports two modes:
+Generates a recovery code verification page at `/recovery-code-verify`. It reads
+the user from the session, and is used in two situations:
 
-- **Token-based** (`/recovery-code-verify/:token`) — used after password sign-in
-  as a 2FA fallback, when the user clicks "Use a recovery code instead" on the
-  TOTP verify page.
-- **Step-up** (`/recovery-code-verify`) — used when an already-authenticated user
-  needs to re-verify their identity.
+- **After password sign-in** — as a 2FA fallback, when the user clicks "Use a
+  recovery code instead" on the TOTP verify page.
+- **Step-up** — when an already-authenticated user needs to re-verify their
+  identity.
+
+A `/recovery-code-verify/:token` route is also mounted. It is deprecated and only
+kept so that existing applications keep working. Do not link or redirect to it:
+URL paths are recorded in logs and browser history.
 
 ### recovery_code_display_route
 
