@@ -48,22 +48,31 @@ defmodule AshAuthentication.Phoenix.ControllerTest do
       email = "register@email"
       password = "register.secret"
 
-      {:ok, lv, _html} = live(conn, ~p"/register")
-
-      {:ok, conn} =
-        lv
-        |> form(~s{[action="/auth/user/password/register"]},
-          user: %{
-            strategy.identity_field => email,
-            strategy.password_field => password,
-            strategy.password_confirmation_field => password
-          }
-        )
-        |> render_submit()
-        |> follow_redirect(conn)
+      conn = register_user(conn, strategy, email, password)
 
       assert html_response(conn, 200) =~ "Success"
+      assert get_session(conn, :user) != nil
       assert Ash.CiString.value(conn.assigns.current_user.email) == email
+    end
+
+    test "register hands the sign in token over in a POST body", %{conn: conn} do
+      strategy = AshAuthentication.Info.strategy!(Example.Accounts.User, :password)
+      {:ok, lv, _html} = live(conn, ~p"/register")
+
+      result = submit_register(lv, strategy, "register.post@email", "register.post.secret")
+
+      assert is_binary(result), "expected no redirect, got: #{inspect(result)}"
+
+      form = trigger_action_form(lv)
+      assert form |> Floki.attribute("action") == ["/auth/user/password/sign_in_with_token"]
+      assert form |> Floki.attribute("method") == ["post"]
+
+      assert [token] =
+               form
+               |> Floki.find(~s{input[type="hidden"][name="token"]})
+               |> Floki.attribute("value")
+
+      assert {:ok, _claims} = Jwt.peek(token)
     end
 
     test "sign-in user with password", %{conn: conn} do
@@ -150,6 +159,40 @@ defmodule AshAuthentication.Phoenix.ControllerTest do
     {:ok, %{"sub" => subject, "jti" => jti}} = Jwt.peek(signed_in.__metadata__.token)
 
     {jti, jti <> ":" <> subject}
+  end
+
+  defp register_user(conn, strategy, email, password) do
+    {:ok, lv, _html} = live(conn, ~p"/register")
+    submit_register(lv, strategy, email, password)
+    post_trigger_action_form(conn, trigger_action_form(lv))
+  end
+
+  defp submit_register(lv, strategy, email, password) do
+    lv
+    |> form(~s{[action="/auth/user/password/register"]},
+      user: %{
+        strategy.identity_field => email,
+        strategy.password_field => password,
+        strategy.password_confirmation_field => password
+      }
+    )
+    |> render_submit()
+  end
+
+  defp trigger_action_form(lv) do
+    lv
+    |> render()
+    |> Floki.parse_fragment!()
+    |> Floki.find("form[phx-trigger-action]")
+  end
+
+  defp post_trigger_action_form(conn, form) do
+    params =
+      for input <- Floki.find(form, "input"),
+          into: %{},
+          do: {Floki.attribute(input, "name") |> hd(), Floki.attribute(input, "value") |> hd()}
+
+    post(conn, form |> Floki.attribute("action") |> hd(), params)
   end
 
   defp sign_in_user(conn, strategy, email, password) do

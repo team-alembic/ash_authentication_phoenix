@@ -40,9 +40,13 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
   """
 
   use AshAuthentication.Phoenix.Web, :live_component
-  alias AshAuthentication.{Info, Phoenix.Components.Password, Strategy}
+  alias AshAuthentication.Info
+  alias AshAuthentication.Phoenix.Components.Password
+  alias AshAuthentication.Phoenix.Components.Password.TokenHandoff
+  alias AshAuthentication.Strategy
   alias AshPhoenix.Form
-  alias Phoenix.LiveView.{Rendered, Socket}
+  alias Phoenix.LiveView.Rendered
+  alias Phoenix.LiveView.Socket
 
   import AshAuthentication.Phoenix.Components.Helpers,
     only: [auth_path: 5, debug_form_errors: 1]
@@ -178,25 +182,14 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
         />
       </.form>
 
-      <.form
-        :if={Map.get(@strategy, :sign_in_tokens_enabled?)}
-        for={%{}}
+      <TokenHandoff.post_form
+        :if={@strategy.sign_in_tokens_enabled?}
         id={@form.id <> "-sign-in-with-token"}
         action={
           auth_path(@socket, @subject_name, @auth_routes_prefix, @strategy, :sign_in_with_token)
         }
-        method="POST"
-        phx-trigger-action={@sign_in_token_params != nil}
-        class="hidden"
-      >
-        <input type="hidden" name="token" value={@sign_in_token_params[:token]} />
-        <input
-          :if={@sign_in_token_params[:remember_me]}
-          type="hidden"
-          name="remember_me"
-          value={@sign_in_token_params[:remember_me]}
-        />
-      </.form>
+        params={@sign_in_token_params}
+      />
     </div>
     """
   end
@@ -225,7 +218,12 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
              read_one?: true
            ) do
         {:ok, user} ->
-          {:noreply, assign(socket, :sign_in_token_params, sign_in_token_params(params, user))}
+          {:noreply,
+           TokenHandoff.hand_off(
+             socket,
+             :sign_in_token_params,
+             sign_in_token_params(params, user)
+           )}
 
         {:error, form} ->
           debug_form_errors(form)
