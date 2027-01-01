@@ -14,6 +14,12 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
   @moduledoc """
   Generates a default registration form.
 
+  When `sign_in_tokens_enabled?` is enabled on the password strategy, successful
+  registration exchanges a short-lived sign-in token to establish the browser
+  session. The `sign_in_token_via_post?` setting applies to registration as well
+  as password sign-in. When enabled, the form sends the token in a POST body.
+  Otherwise, it sends the token in the redirect query string.
+
   ## Component hierarchy
 
   This is a child of `AshAuthentication.Phoenix.Components.Password`.
@@ -38,9 +44,13 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
 
   use AshAuthentication.Phoenix.Web, :live_component
 
-  alias AshAuthentication.{Info, Phoenix.Components.Password.Input, Strategy}
+  alias AshAuthentication.Info
+  alias AshAuthentication.Phoenix.Components.Password.Input
+  alias AshAuthentication.Phoenix.Components.Password.TokenHandoff
+  alias AshAuthentication.Strategy
   alias AshPhoenix.Form
-  alias Phoenix.LiveView.{Rendered, Socket}
+  alias Phoenix.LiveView.Rendered
+  alias Phoenix.LiveView.Socket
 
   import PhoenixHTMLHelpers.Form
   import AshAuthentication.Phoenix.Components.Helpers
@@ -79,6 +89,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> %{} end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
+      |> assign_new(:sign_in_token_params, fn -> nil end)
 
     context =
       socket.assigns[:context]
@@ -177,6 +188,15 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
           gettext_fn={@gettext_fn}
         />
       </.form>
+
+      <TokenHandoff.post_form
+        :if={TokenHandoff.sign_in_token_via_post?(@strategy)}
+        id={@form.id <> "-sign-in-with-token"}
+        action={
+          auth_path(@socket, @subject_name, @auth_routes_prefix, @strategy, :sign_in_with_token)
+        }
+        params={@sign_in_token_params}
+      />
     </div>
     """
   end
@@ -205,17 +225,8 @@ defmodule AshAuthentication.Phoenix.Components.Password.RegisterForm do
              read_one?: true
            ) do
         {:ok, user} ->
-          validate_sign_in_token_path =
-            auth_path(
-              socket,
-              socket.assigns.subject_name,
-              socket.assigns.auth_routes_prefix,
-              socket.assigns.strategy,
-              :sign_in_with_token,
-              token: user.__metadata__.token
-            )
-
-          {:noreply, redirect(socket, to: validate_sign_in_token_path)}
+          {:noreply,
+           TokenHandoff.hand_off(socket, :sign_in_token_params, %{token: user.__metadata__.token})}
 
         {:error, form} ->
           debug_form_errors(form)

@@ -56,6 +56,23 @@ defmodule AshAuthentication.Phoenix.SignInTest do
       assert URI.parse(url).query =~ @jwt
     end
 
+    test "registration keeps the GET handoff", %{conn: conn} do
+      conn = get(conn, "/register")
+      assert {:ok, lv, _html} = live(conn)
+
+      result =
+        submit_registration(
+          lv,
+          "#user-password-register-with-password",
+          "register-get@example.com"
+        )
+
+      assert [url] = hand_off_urls(lv, result)
+      assert %{path: "/auth/user/password/sign_in_with_token", query: query} = URI.parse(url)
+      assert %{"token" => token} = URI.decode_query(query)
+      assert token =~ @jwt
+    end
+
     test "no hand-off form is rendered", %{conn: conn} do
       conn = get(conn, "/sign-in")
       assert {:ok, _lv, html} = live(conn)
@@ -65,6 +82,33 @@ defmodule AshAuthentication.Phoenix.SignInTest do
   end
 
   describe "when sign_in_token_via_post? is set" do
+    test "registration posts the token in the body and signs the user in", %{conn: conn} do
+      email = "register-post@example.com"
+      conn = get(conn, "/register")
+      assert {:ok, lv, html} = live(conn)
+
+      selector = "#user-password-via-post-register-with-password-via-post"
+      handoff_selector = selector <> "-sign-in-with-token"
+
+      assert Floki.find(Floki.parse_fragment!(html), handoff_selector <> "[phx-trigger-action]") ==
+               []
+
+      result = submit_registration(lv, selector, email)
+
+      assert ["/auth/user/password_via_post/sign_in_with_token"] = hand_off_urls(lv, result)
+      assert [token] = hand_off_tokens(lv, result)
+      assert token =~ @jwt
+      assert ["post"] = Floki.attribute(hand_off_forms(lv, result), "method")
+
+      conn =
+        lv
+        |> form(handoff_selector)
+        |> follow_trigger_action(conn)
+
+      assert Plug.Conn.get_session(conn, :user)
+      assert Ash.CiString.value(conn.assigns.current_user.email) == email
+    end
+
     test "sign_in hands the token over without placing it in a URL", %{conn: conn} do
       register_user("post@example.com")
 
@@ -145,6 +189,18 @@ defmodule AshAuthentication.Phoenix.SignInTest do
   defp submit_sign_in(lv, selector, email) do
     lv
     |> form(selector, %{"user" => %{"email" => email, "password" => "so-secure!"}})
+    |> render_submit()
+  end
+
+  defp submit_registration(lv, selector, email) do
+    lv
+    |> form(selector, %{
+      "user" => %{
+        "email" => email,
+        "password" => "so-secure!",
+        "password_confirmation" => "so-secure!"
+      }
+    })
     |> render_submit()
   end
 

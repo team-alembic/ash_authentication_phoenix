@@ -154,7 +154,7 @@ defmodule Example.Accounts.User do
       password :password_via_post do
         identity_field(:email)
         hashed_password_field(:hashed_password)
-        registration_enabled? false
+        registration_enabled? true
         sign_in_tokens_enabled? true
         sign_in_token_via_post?(true)
       end

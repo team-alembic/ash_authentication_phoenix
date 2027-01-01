@@ -26,11 +26,10 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
   then hands the resulting token to the `sign_in_with_token` route, so that the
   route can write the session that a LiveView process cannot write itself.
 
-  By default the token goes in the query string of a redirect. Query strings are
-  recorded by reverse proxies, CDNs, load balancers, full-URL telemetry and
-  browser history, so the token is written to all of them. Set
-  `sign_in_token_via_post?` on the password strategy to hand the token over in a
-  POST body instead, which none of those record.
+  By default the token goes in the query string of a redirect. To keep it out of
+  the redirect URL, enable `sign_in_token_via_post?` on the password strategy.
+  This makes both the sign-in form and the default registration form send the
+  sign-in token in a POST body when sign-in tokens are enabled.
 
   Children:
 
@@ -52,12 +51,16 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
   """
 
   use AshAuthentication.Phoenix.Web, :live_component
-  alias AshAuthentication.{Info, Phoenix.Components.Password, Strategy}
+  alias AshAuthentication.Info
+  alias AshAuthentication.Phoenix.Components.Password
+  alias AshAuthentication.Phoenix.Components.Password.TokenHandoff
+  alias AshAuthentication.Strategy
   alias AshPhoenix.Form
-  alias Phoenix.LiveView.{Rendered, Socket}
+  alias Phoenix.LiveView.Rendered
+  alias Phoenix.LiveView.Socket
 
   import AshAuthentication.Phoenix.Components.Helpers,
-    only: [auth_path: 5, auth_path: 6, debug_form_errors: 1]
+    only: [auth_path: 5, debug_form_errors: 1]
 
   import PhoenixHTMLHelpers.Form
   import Slug
@@ -103,7 +106,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
     context =
       if Map.get(socket.assigns.strategy, :sign_in_tokens_enabled?) do
         # Skip remember_me token generation in the sign_in action because we'll
-        # pass remember_me as a query param to sign_in_with_token instead.
+        # pass remember_me to the sign_in_with_token route instead.
         # This avoids creating unused tokens in the database.
         context
         |> Map.put(:token_type, :sign_in)
@@ -190,25 +193,14 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
         />
       </.form>
 
-      <.form
-        :if={sign_in_token_via_post?(@strategy)}
-        for={%{}}
+      <TokenHandoff.post_form
+        :if={TokenHandoff.sign_in_token_via_post?(@strategy)}
         id={@form.id <> "-sign-in-with-token"}
         action={
           auth_path(@socket, @subject_name, @auth_routes_prefix, @strategy, :sign_in_with_token)
         }
-        method="POST"
-        phx-trigger-action={@sign_in_token_params != nil}
-        class="hidden"
-      >
-        <input type="hidden" name="token" value={@sign_in_token_params[:token]} />
-        <input
-          :if={@sign_in_token_params[:remember_me]}
-          type="hidden"
-          name="remember_me"
-          value={@sign_in_token_params[:remember_me]}
-        />
-      </.form>
+        params={@sign_in_token_params}
+      />
     </div>
     """
   end
@@ -237,7 +229,12 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
              read_one?: true
            ) do
         {:ok, user} ->
-          {:noreply, hand_off_sign_in_token(socket, params, user)}
+          {:noreply,
+           TokenHandoff.hand_off(
+             socket,
+             :sign_in_token_params,
+             sign_in_token_params(params, user)
+           )}
 
         {:error, form} ->
           debug_form_errors(form)
@@ -256,29 +253,6 @@ defmodule AshAuthentication.Phoenix.Components.Password.SignInForm do
       {:noreply, socket}
     end
   end
-
-  defp hand_off_sign_in_token(socket, params, user) do
-    sign_in_token_params = sign_in_token_params(params, user)
-
-    if sign_in_token_via_post?(socket.assigns.strategy) do
-      assign(socket, :sign_in_token_params, sign_in_token_params)
-    else
-      redirect(socket,
-        to:
-          auth_path(
-            socket,
-            socket.assigns.subject_name,
-            socket.assigns.auth_routes_prefix,
-            socket.assigns.strategy,
-            :sign_in_with_token,
-            sign_in_token_params
-          )
-      )
-    end
-  end
-
-  defp sign_in_token_via_post?(strategy),
-    do: Map.get(strategy, :sign_in_token_via_post?, false)
 
   defp sign_in_token_params(params, user) do
     case Map.get(params, "remember_me") do
