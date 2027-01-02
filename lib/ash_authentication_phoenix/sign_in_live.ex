@@ -19,6 +19,9 @@ defmodule AshAuthentication.Phoenix.SignInLive do
   appropriate UI for their providers using
   `AshAuthentication.Phoenix.Components.SignIn`.
 
+  Its forms run their actions as the guest actor set by
+  `AshAuthentication.Phoenix.Plug.set_guest_actor/2`, if any.
+
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
 
@@ -43,6 +46,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
       |> assign(:current_tenant, session["tenant"])
       |> assign(:resources, session["resources"])
       |> assign(:context, session["context"] || %{})
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign(:auth_routes_prefix, session["auth_routes_prefix"])
       |> assign(:gettext_fn, session["gettext_fn"])
 
@@ -73,6 +77,7 @@ defmodule AshAuthentication.Phoenix.SignInLive do
         overrides={@overrides}
         current_tenant={@current_tenant}
         context={@context}
+        guest_actor={@guest_actor}
         gettext_fn={@gettext_fn}
       />
     </div>

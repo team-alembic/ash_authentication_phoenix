@@ -96,6 +96,11 @@ defmodule Example.Accounts.SessionLoader do
   defstruct []
 end
 
+defmodule Example.Accounts.Guest do
+  @moduledoc false
+  defstruct marker: "guest-actor-marker"
+end
+
 defmodule AshAuthentication.Phoenix.Test.OnMountHook do
   @moduledoc false
   @doc false
@@ -119,6 +124,30 @@ defmodule AshAuthentication.Phoenix.Test.Router do
     plug :load_from_session
     plug :put_test_context
   end
+
+  pipeline :as_guest do
+    plug :set_guest_actor, %Example.Accounts.Guest{}
+  end
+
+  pipeline :with_conn_actor do
+    plug :put_conn_actor
+  end
+
+  scope "/", AshAuthentication.Phoenix.Test do
+    pipe_through [:browser, :as_guest]
+
+    sign_in_route path: "/sign-in-as-guest", auth_routes_prefix: "/auth", as: :guest
+  end
+
+  scope "/", AshAuthentication.Phoenix.Test do
+    pipe_through [:browser, :with_conn_actor]
+
+    sign_in_route path: "/sign-in-with-conn-actor", auth_routes_prefix: "/auth", as: :conn_actor
+  end
+
+  @doc false
+  def put_conn_actor(conn, _),
+    do: Ash.PlugHelpers.set_actor(conn, %Example.Accounts.Guest{marker: "conn-actor"})
 
   scope "/", AshAuthentication.Phoenix.Test do
     pipe_through :browser

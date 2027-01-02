@@ -192,6 +192,22 @@ end
 
 The route macros, such as `sign_in_route/1`, also take an `actor` option.
 
+## Running the sign-in forms as a guest
+
+When your policies need an actor for the actions that the sign-in page's forms
+run, such as requesting a magic link or a password reset, set a guest actor:
+
+```elixir
+pipeline :browser do
+  # ...
+  plug :set_guest_actor, %MyApp.Guest{}
+end
+```
+
+To build the guest per request, call `set_guest_actor/2` from a plug of your own.
+The sign-in page's forms then run their actions as the guest, and live views get it
+as the `guest_actor` assign.
+
 ## Automatic Session Disconnection on Sign Out
 
 When configured, AshAuthentication.Phoenix can automatically disconnect all LiveView

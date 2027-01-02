@@ -34,6 +34,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.ResetForm do
       Set to `false` to disable.
     * `overrides` - A list of override modules.
     * `gettext_fn` - Optional text translation function.
+    * `guest_actor` - The guest actor to run the form's action as.
 
   #{AshAuthentication.Phoenix.Overrides.Overridable.generate_docs()}
   """
@@ -52,6 +53,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.ResetForm do
           optional(:label) => String.t() | false,
           optional(:current_tenant) => String.t(),
           optional(:context) => map(),
+          optional(:guest_actor) => term,
           optional(:auth_routes_prefix) => String.t(),
           optional(:overrides) => [module],
           optional(:gettext_fn) => {module, atom}
@@ -73,6 +75,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.ResetForm do
       |> assign_new(:gettext_fn, fn -> nil end)
       |> assign_new(:current_tenant, fn -> nil end)
       |> assign_new(:context, fn -> nil end)
+      |> assign_new(:guest_actor, fn -> nil end)
       |> assign_new(:auth_routes_prefix, fn -> nil end)
 
     form = blank_form(strategy, assigns[:context] || %{}, socket)
@@ -205,6 +208,7 @@ defmodule AshAuthentication.Phoenix.Components.Password.ResetForm do
       as: subject_name |> to_string(),
       transform_errors: _transform_errors(),
       tenant: socket.assigns.current_tenant,
+      actor: socket.assigns.guest_actor,
       id:
         "#{subject_name}-#{Strategy.name(strategy)}-#{resettable.request_password_reset_action_name}"
         |> slugify(),

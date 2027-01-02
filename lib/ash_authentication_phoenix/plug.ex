@@ -156,6 +156,22 @@ defmodule AshAuthentication.Phoenix.Plug do
   end
 
   @doc """
+  Sets the guest actor, the actor that the sign-in page's forms run their actions as.
+
+  Set it as a plug with a fixed guest, or from a plug of your own when the guest is
+  built per request:
+
+      pipeline :browser do
+        plug :load_from_session
+        plug :set_guest_actor, %MyApp.Guest{}
+      end
+
+  It is assigned as `guest_actor`, and live views get the same assign.
+  """
+  @spec set_guest_actor(Conn.t(), term) :: Conn.t()
+  def set_guest_actor(conn, actor), do: Conn.assign(conn, :guest_actor, actor)
+
+  @doc """
   Build a scope from the connection's assigns and store it, along with the actor.
 
   This plug takes the user from `conn.assigns.current_<subject_name>` (set by
