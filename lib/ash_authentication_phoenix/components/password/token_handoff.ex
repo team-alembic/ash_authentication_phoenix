@@ -34,6 +34,14 @@ defmodule AshAuthentication.Phoenix.Components.Password.TokenHandoff do
     """
   end
 
+  @doc """
+  Hands a freshly issued sign in token over to the `sign_in_with_token` route.
+
+  When the strategy has `sign_in_token_via_post?` set, the params are assigned
+  under `assign_key` so that `post_form/1` submits them in a `POST` body.
+  Otherwise the browser is redirected to the route with the params in the
+  query string, which is what the strategy's `GET` route expects.
+  """
   def hand_off(socket, assign_key, params) do
     if sign_in_token_via_post?(socket.assigns.strategy) do
       assign(socket, assign_key, params)
@@ -52,6 +60,9 @@ defmodule AshAuthentication.Phoenix.Components.Password.TokenHandoff do
     end
   end
 
+  @doc """
+  Whether the strategy hands its sign in token over in a `POST` body.
+  """
   def sign_in_token_via_post?(strategy) do
     Map.get(strategy, :sign_in_tokens_enabled?, false) &&
       Map.get(strategy, :sign_in_token_via_post?, false)
