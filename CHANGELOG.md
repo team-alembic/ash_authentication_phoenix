@@ -11,6 +11,11 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v2.17.5](https://github.com/team-alembic/ash_authentication_phoenix/compare/v2.17.4...v2.17.5) (2027-01-02)
+### Bug Fixes:
+
+* hand the registration sign in token over in a `POST` body when `sign_in_token_via_post?` is set (CVE-2027-26359) by [@bitwalker](https://github.com/bitwalker)
+
 ## [v2.17.4](https://github.com/team-alembic/ash_authentication_phoenix/compare/v2.17.3...v2.17.4) (2026-09-17)
 ### Breaking Changes:
 
