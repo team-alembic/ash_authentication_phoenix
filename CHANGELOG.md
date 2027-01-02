@@ -11,6 +11,31 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v3.0.0-rc.13](https://github.com/team-alembic/ash_authentication_phoenix/compare/v3.0.0-rc.12...v3.0.0-rc.13) (2027-01-02)
+
+
+
+
+### Features:
+
+* a `:resources` option limits load_from_session, the live session and clear_session to some authenticated resources (#792) by diogomrts [(#792)](https://github.com/team-alembic/ash_authentication_phoenix/pull/792)
+
+### Improvements:
+
+* Update bcrypt_elixir ranges, allow ~> 4.0 (#810) by Matt Savoia [(#810)](https://github.com/team-alembic/ash_authentication_phoenix/pull/810)
+
+* expand auth_routes/3 controller and option aliases like the other route macros (#809) by bgchoi [(#809)](https://github.com/team-alembic/ash_authentication_phoenix/pull/809)
+
+### Bug Fixes:
+
+* redirect to the 2FA verify pages without the token in the URL (CVE-2027-23641) by [@bitwalker](https://github.com/bitwalker)
+
+* hand the registration sign in token to the server in a `POST` body (CVE-2027-26359) by [@bitwalker](https://github.com/bitwalker)
+
+* load live sessions' subjects as an actor given as an option (#807) by [@etareduction](https://github.com/etareduction) [(#807)](https://github.com/team-alembic/ash_authentication_phoenix/pull/807)
+
+* update `locals_without_parens` for route macros in formatter (#785) by [@vonagam](https://github.com/vonagam) [(#785)](https://github.com/team-alembic/ash_authentication_phoenix/pull/785)
+
 ## [v3.0.0-rc.12](https://github.com/team-alembic/ash_authentication_phoenix/compare/v3.0.0-rc.11...v3.0.0-rc.12) (2026-11-14)
 
 
